@@ -1,0 +1,1 @@
+{"env":"dev-laptop","test":"aegis-state differential_against_reference","profile":"release","seed":715029,"keys":4096,"batch_max":256,"ops":1000059,"batches":7869,"proof_checks":1967,"final_keys":2863,"mismatches":0,"test_s":133.47,"peak_rss_kib":197620,"date":"2026-12-13"}

@@ -56,6 +56,10 @@ version = "0.0.1"
 [[package]]
 name = "aegis-state"
 version = "0.0.1"
+dependencies = [
+ "aegis-crypto",
+ "proptest",
+]
 
 [[package]]
 name = "aegis-stf"

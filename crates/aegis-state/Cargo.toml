@@ -13,6 +13,10 @@ workspace = true
 
 [features]
 default = ["std"]
-std = []
+std = ["aegis-crypto/std"]
 
 [dependencies]
+aegis-crypto = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
