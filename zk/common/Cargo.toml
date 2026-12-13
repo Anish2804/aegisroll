@@ -1,0 +1,11 @@
+[package]
+name = "aegis-zk-common"
+description = "Types shared by the SP1 guest and host (public-value layouts, reference functions)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+aegis-crypto = { workspace = true }
+alloy-sol-types = { workspace = true }

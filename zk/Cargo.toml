@@ -1,0 +1,29 @@
+# Separate workspace for the SP1 guest + host (ADR-0003): keeps sp1-sdk's large dependency
+# tree out of the node stack's builds. The guest is compiled for SP1's RISC-V target by
+# `sp1-build` (invoked from host/build.rs) using the `succinct` toolchain.
+[workspace]
+resolver = "3"
+members = ["common", "guest", "host"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+aegis-crypto = { path = "../crates/aegis-crypto" }
+aegis-zk-common = { path = "common" }
+alloy-sol-types = { version = "1.7.3", default-features = false }
+sp1-zkvm = "=6.10.0"
+sp1-sdk = { version = "=6.10.0", features = ["blocking"] }
+sp1-build = "=6.10.0"
+
+# SP1 precompile patches (must match the SP1 version; ADR-0005). Inside the guest, tiny-keccak
+# calls the KECCAK_PERMUTE precompile; on the host this is the normal implementation.
+[patch.crates-io]
+tiny-keccak = { git = "https://github.com/sp1-patches/tiny-keccak", tag = "patch-2.0.2-sp1-6.10.0" }
+
+[profile.release]
+# Guest + host release builds; the host does the proving work.
+opt-level = 3

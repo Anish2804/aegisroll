@@ -1,0 +1,58 @@
+name: zk-ci
+# Execute-only SP1 run (no proving in CI: proving needs the benchmark machine, ADR-0006).
+on:
+  push:
+    branches: [main]
+    paths: ["zk/**", "crates/aegis-crypto/**", ".github/workflows/zk-ci.yml"]
+  pull_request:
+    paths: ["zk/**", "crates/aegis-crypto/**", ".github/workflows/zk-ci.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+  SP1_VERSION: v6.10.0
+defaults:
+  run:
+    # explicit bash => `bash --noprofile --norc -eo pipefail`: a failing command piped into tee fails the step
+    shell: bash
+jobs:
+  execute:
+    name: build guest + host, execute hello (cycle count)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Install SP1 ${{ env.SP1_VERSION }} (sp1up script pinned to the same tag)
+        run: |
+          mkdir -p "$HOME/.sp1/bin"
+          curl -sSfL "https://raw.githubusercontent.com/succinctlabs/sp1/${SP1_VERSION}/sp1up/sp1up" -o "$HOME/.sp1/bin/sp1up"
+          chmod +x "$HOME/.sp1/bin/sp1up"
+          echo "$HOME/.sp1/bin" >> "$GITHUB_PATH"
+          "$HOME/.sp1/bin/sp1up" --version "${SP1_VERSION}"
+          "$HOME/.sp1/bin/cargo-prove" prove --version
+      - name: Use all runner cores
+        run: echo "CARGO_BUILD_JOBS=$(nproc)" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: zk
+      - name: Build
+        working-directory: zk
+        run: cargo build --release -p aegis-zk-host --locked
+      # After the build: sp1-build skips the guest under clippy, so include_elf! needs the ELF.
+      - name: Lint zk workspace
+        working-directory: zk
+        run: cargo clippy --release -p aegis-zk-host -p aegis-zk-common --locked -- -D warnings
+      - name: Execute hello in the SP1 executor (asserts output == host reference)
+        working-directory: zk
+        env:
+          AEGIS_BENCH_ENV: ci
+        run: ./target/release/hello execute | tee hello-execute.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sp1-hello-execute
+          path: zk/hello-execute.json

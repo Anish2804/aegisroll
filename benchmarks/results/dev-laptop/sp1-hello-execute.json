@@ -1,0 +1,1 @@
+{"env":"dev-laptop","mode":"execute","prover":"light","n":1000,"cycles":17304,"syscalls":2,"exec_ms":14.8,"output_matches_reference":true,"peak_rss_kib":43392}

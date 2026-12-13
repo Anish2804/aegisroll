@@ -1,0 +1,76 @@
+name: zk-prove
+# Real SP1 proof generation (CPU prover) on a GitHub-hosted runner. It exists because the
+# dev laptop cannot hold the prover in memory (about 3.7 GiB just to construct it, ADR-0006).
+# Triggers: label a PR `zk-prove`, or run manually. Proof + JSON are uploaded as artifacts, and
+# the proof is then verified independently with `hello verify` (light prover) on any machine.
+# Timings from shared runners are NOT publishable benchmark numbers.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      n:
+        description: "Fibonacci input"
+        default: "1000"
+      runner:
+        description: "Runner label. The free ubuntu-latest (2 vCPU / 7.7 GiB) is too small (measured); needs >= 16 GB"
+        default: "ubuntu-latest"
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  SP1_VERSION: v6.10.0
+defaults:
+  run:
+    # explicit bash => `bash --noprofile --norc -eo pipefail`: a failing command piped into tee fails the step
+    shell: bash
+jobs:
+  prove:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'zk-prove'
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Runner resources
+        run: nproc && free -h && df -h .
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Install SP1 ${{ env.SP1_VERSION }}
+        run: |
+          mkdir -p "$HOME/.sp1/bin"
+          curl -sSfL "https://raw.githubusercontent.com/succinctlabs/sp1/${SP1_VERSION}/sp1up/sp1up" -o "$HOME/.sp1/bin/sp1up"
+          chmod +x "$HOME/.sp1/bin/sp1up"
+          echo "$HOME/.sp1/bin" >> "$GITHUB_PATH"
+          "$HOME/.sp1/bin/sp1up" --version "${SP1_VERSION}"
+      - name: Use all runner cores
+        run: echo "CARGO_BUILD_JOBS=$(nproc)" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: zk
+      - name: Build
+        working-directory: zk
+        run: cargo build --release -p aegis-zk-host --locked
+      - name: Prove (core STARK) + verify + tamper check
+        working-directory: zk
+        env:
+          AEGIS_BENCH_ENV: ci-github-hosted
+          N: ${{ inputs.n || '1000' }}
+        # Low-memory worker profile + watchdog: the first attempt with SP1 defaults exhausted
+        # the 2-core / 7.7 GiB runner after ~6 min and the runner was lost (no logs).
+        run: |
+          set -a; . ./lowmem.env; set +a
+          (while sleep 30; do echo "mem-sample: $(free -m | awk '/^Mem:/ {print "used=" $3 "MiB avail=" $7 "MiB"}')"; done) &
+          ../scripts/run-guarded.sh 400 4800 -- ./target/release/hello prove --n "$N" --out proofs/hello-core.bin | tee proofs-hello-core.json
+      - name: Independent verification with the light prover
+        working-directory: zk
+        env:
+          AEGIS_BENCH_ENV: ci-github-hosted
+          N: ${{ inputs.n || '1000' }}
+        run: ./target/release/hello verify --n "$N" --proof proofs/hello-core.bin | tee verify-hello-core.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sp1-hello-core-proof
+          path: |
+            zk/proofs/hello-core.bin
+            zk/proofs-hello-core.json
+            zk/verify-hello-core.json
+          retention-days: 30

@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# The SP1 guest/host live in their own workspace (zk/Cargo.toml) so that the heavy
+# sp1-sdk dependency tree never enters a normal `cargo check` of the node stack (ADR-0003).
+exclude = ["zk"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+# MSRV is bounded by the SP1 `succinct` guest toolchain (rustc 1.96 for SP1 6.10.0), because
+# aegis-types/crypto/state/stf are compiled inside the zkVM guest. The host builds with the
+# pinned 1.100.1 from rust-toolchain.toml. CI checks both (ADR-0004).
+rust-version = "1.96.0"
+license = "MIT"
+repository = "https://github.com/Anish2804/aegisroll"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+# Protocol code must not silently truncate or wrap integers (money is integer base units).
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"
+cast_possible_wrap = "warn"
+arithmetic_side_effects = "warn"
+float_arithmetic = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+
+[workspace.dependencies]
+# Internal crates are added here as soon as another crate depends on them
+# (cargo warns on unused workspace dependencies).
+
+# Crypto. Versions are chosen to match the SP1 6.10.0 patched crates so that the
+# zkVM guest gets precompile acceleration (ADR-0005). Do not bump without checking
+# https://docs.succinct.xyz/docs/sp1/writing-programs/patched-crates
+tiny-keccak = { version = "=2.0.2", default-features = false, features = ["keccak"] }
+
+# Testing
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+hex-literal = "1.0"

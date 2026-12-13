@@ -1,0 +1,18 @@
+[package]
+name = "aegis-state"
+description = "Authenticated state tree (sparse Merkle, Keccak-256) with batched updates, multiproofs and a naive reference tree for differential testing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]

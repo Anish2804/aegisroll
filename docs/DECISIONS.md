@@ -1,0 +1,85 @@
+# Architecture Decision Records
+
+Format: each ADR states context, decision, alternatives, trade-offs, and status
+(`accepted`, `proposed` = to be confirmed in the named phase, `superseded by ADR-x`).
+Facts from external sources include the source and the date they were checked.
+Anything that could not be verified is listed under **Assumptions** at the end.
+
+---
+
+## ADR-0001: Keep an ADR log  *(accepted, Phase 0)*
+Every non-obvious choice is recorded here before or with the change that implements it.
+Reviewers can audit *why*, not just *what*.
+
+## ADR-0002: SP1 as the zkVM; RISC Zero as the documented fallback  *(accepted, Phase 0)*
+- **Context:** we need a RISC-V zkVM that runs an ordinary Rust `no_std` STF, has secp256k1 and Keccak precompiles, and has an audited on-chain verifier deployed on Sepolia.
+- **Decision:** SP1 **6.10.0** (`sp1-sdk`, `sp1-zkvm`, `sp1-build`, released 2026-10-23, checked on crates.io and GitHub 2026-12-13). Verifier contracts come from `succinctlabs/sp1-contracts` **v6.1.1**.
+- **Alternatives:** RISC Zero (`risc0-zkvm` 3.1.0) offers comparable functionality and patches k256/tiny-keccak but not `secp256k1`. A custom circuit is out of scope (the brief excludes building a new proof system).
+- **Trade-offs:** we couple to Succinct's release cadence and its verifier-gateway governance (ADR-0007). Mitigation: the STF lives in `aegis-stf`, independent of the zkVM; only `zk/` and `aegis-prover` know about SP1.
+
+## ADR-0003: The SP1 guest and host live in a separate Cargo workspace (`zk/`)  *(accepted, Phase 0)*
+- **Context:** `sp1-sdk` pulls in a very large dependency tree (the prover, gnark FFI and others). The dev laptop has about 5 GB RAM shared with two other projects.
+- **Decision:** `zk/Cargo.toml` is its own workspace (members `common`, `guest`, `host`); the root workspace `exclude`s it. The guest depends on `crates/aegis-crypto` (and from Phase 4 on `aegis-stf`) by path, so there is still a single source of truth.
+- **Alternative:** one workspace. Rejected because every `cargo check` would resolve, and often build, sp1-sdk.
+- **Trade-off:** two lockfiles. CI runs both workspaces.
+- **Structure deviation:** `zk/common/` exists in addition to `zk/guest/` and `zk/host/` (types shared by guest and host). The guest crate holds multiple binaries (`aegis-hello` now, the batch guest in Phase 4).
+
+## ADR-0004: Toolchain pins  *(accepted, Phase 0)*
+- Rust **1.100.1** (latest stable, 2026-11-25), edition 2024. Constraints: alloy 2.8.0 needs MSRV 1.94.1, cargo-deny 0.22.3 needs 1.95, SP1 6.10.0 needs 1.91.1.
+- **MSRV 1.96.0** for the workspace: SP1 6.10.0's `succinct` guest toolchain is rustc 1.96.0-dev (found when the first guest build failed on `rust-version = 1.100.1`). Crates compiled into the guest must not use features newer than 1.96. The host still builds with 1.100.1.
+- Linker: Rust ≥1.90 uses the bundled `rust-lld` by default on `x86_64-unknown-linux-gnu`, so no system lld/mold is needed. No sudo is available on the dev box, which made this the deciding factor.
+- `CARGO_BUILD_JOBS=2` on the laptop via `.cargo/config.toml`; CI overrides it through the environment.
+- Foundry **v1.10.1**, Solidity **0.8.28**, OpenZeppelin **v5.7.0**, Node **26 LTS**, Postgres **18**, kind **v0.33.0**, Helm **v4.3.3**, Terraform **v1.17.3** + AWS provider **v6.75.0**.
+- The full version table lives in `CLAUDE.md`. Bumps go through Dependabot PRs plus CI.
+
+## ADR-0005: Keccak-256 hashing and secp256k1 via SP1-patched crate versions  *(accepted, Phase 0)*
+- **Context:** the state tree, tx root, withdrawals root and data commitments are recomputed both in the guest (cycles matter) and on L1 (gas matters).
+- **Decision:** Keccak-256 everywhere it is protocol-visible. Rust implementation: `tiny-keccak` **=2.0.2**. The guest workspace patches it with `sp1-patches/tiny-keccak` tag `patch-2.0.2-sp1-6.10.0` (precompile). secp256k1 will use `k256` **0.13.4** (patch `patch-k256-13.4-sp1-6.10.0`), **not** the newer k256 0.14, because only 0.13.4 is patched for SP1 6.10 (tags checked on GitHub 2026-12-13).
+- **Alternatives:** SHA-256 (also accelerated in SP1, but L1 has no cheap native opcode, only a precompile call); Poseidon (cheap in circuits, but not accelerated in SP1's RISC-V model and expensive on L1).
+- **Trade-off:** we can't take k256 0.14 improvements until SP1 patches it.
+
+## ADR-0006: Proving environment  *(proposed, decision needed before Phase 4)*
+- **Measured context:** the dev laptop has 4.8 GiB in WSL and 4 threads. SP1 docs (checked 2026-12-13) state the Groth16 wrap needs about 14 GB RAM and PLONK about 60 GB; local Groth16/PLONK needs at least 16 GB RAM and Docker.
+- **Phase 0 finding (measured):** constructing SP1 6.10's `CpuProver` alone peaks at ≈3.6 GiB RSS, even with a one-worker-per-stage profile (`zk/lowmem.env`). A core-proof attempt was stopped by the memory watchdog at 441 MiB available. Local proving doesn't fit next to the other projects, even for a 17k-cycle program.
+- **Phase 0 decision:** proofs are **generated** on a GitHub-hosted runner by the `zk-prove` workflow (real CPU prover; triggered by the `zk-prove` PR label or manually) and **verified locally** with SP1's `LightProver` (`make sp1-verify`), which verifies real proofs and refuses to generate any. Execution and cycle counting also use the light prover (43 MiB). The mock prover is never used. No Groth16 or PLONK on the laptop.
+- **CI finding (measured 2026-12-13, run 49089992749):** on the free GitHub-hosted runner (2 vCPU, 7.7 GiB, 3 GiB swap), even with the low-memory profile, used memory climbed 2.1 → 7.2 GiB within 2.5 min of proving the 17k-cycle hello program, and the watchdog stopped it at 246 MiB available. A first attempt with SP1 defaults lost the runner after ~6 min. **Conclusion: SP1 6.10 CPU core proving needs more than ~8 GB even for trivial programs, so no free environment available to this project can generate a real proof.** Real proof generation, including the Phase 0 hello proof, needs one of the ADR-0006 options (a)–(c), or a paid larger GitHub runner (≥16 GB). Reviewer decision pending.
+- **Options for Phase 4 (reviewer decides):** (a) Succinct Prover Network, if access is obtained; (b) a short-lived cloud VM with ≥32 GB RAM (Groth16) / ≥64 GB (PLONK), costed in `docs/BENCHMARK_PLAN.md`; (c) GPU proving only with explicit approval.
+
+## ADR-0007: On-chain verifier binding  *(proposed, confirm in Phase 4)*
+- **Context:** Succinct's `SP1VerifierGateway` routes proofs to versioned verifiers by a 4-byte selector. The gateway has an owner who can add routes and, per an unofficial third-party report not verified by us, has frozen at least one route. Sepolia also lists `V6_1_0_BROKEN_*` verifiers.
+- **Addresses (from `sp1-contracts/contracts/deployments/11155111.json` @ v6.1.1, checked 2026-12-13):** Groth16 gateway `0x397A5f7f3dBd538f23DE225B51f532c34448dA9B`; PLONK gateway `0xd685a80aF2d1761648e56716af4868d850Dae49B`; `V6_1_0_SP1_VERIFIER_GROTH16` `0xb69f2584CBcFf99a58C4e7002E8b89Af54a6f4e2`; `V6_1_0_SP1_VERIFIER_PLONK` `0xc3c6dDDAc8829b233Dc6536Ec024775a57b0AF2A`.
+- **Proposed decision:** our `ZKVerifier` wrapper calls a **pinned versioned verifier address** and changes it only via our timelock, which removes the gateway owner from the trust path. **Never** use any `*_BROKEN_*` entry.
+- **Open item:** confirm which verifier version a proof from SDK 6.10.0 targets (circuit version / selector), and fork-test against it on Sepolia. Until then no address is hard-coded in any contract.
+
+## ADR-0008: Local environment layout, compose project, ports  *(accepted, Phase 0)*
+- Docker Engine inside WSL (no Docker Desktop). Compose project `aegisroll`, containers prefixed `aegisroll-`, all ports bound to `127.0.0.1` in a range that doesn't collide with other projects on this machine (5432/5433/6379/6380/9092 are taken):
+  Anvil **28545**, Postgres **25432**, API **28080**, web **23000**, Prometheus **29090**, Grafana **23001**.
+- Compose profiles: `lite` (default, what `make up` starts) and `full` (added phase by phase).
+- Every heavy Make target runs a memory guard (`scripts/mem-guard.sh`, refuses when available RAM < 1.5 GiB).
+- Repo location: `~/aegisroll` (WSL ext4, not `/mnt/c`); it satisfies the "inside WSL" rule.
+
+## ADR-0009: Domain separation construction  *(accepted, Phase 0)*
+`domain_hash(tag, data) = keccak256(keccak256(tag) || data)`, with tags as `'static` ASCII constants `AEGIS/v<N>/<purpose>`. The fixed-length tag prefix makes `(tag, data)` unambiguous. The same construction is trivially reproducible in Solidity. EIP-712 signing (user transactions) uses EIP-712's own domain separator, not this function. Specified in `docs/specs/protocol.md`.
+
+## ADR-0010: GitHub Actions pinning  *(accepted, Phase 0)*
+Actions are pinned to major-version tags now and kept current by Dependabot. In Phase 9 (supply-chain hardening) all third-party actions get pinned to full commit SHAs. Heavy jobs (full-depth fuzz, mutation, 1M-batch differential, zk builds) run on path filters / nightly / manual dispatch to save private-repo CI minutes.
+
+## ADR-0011: Deterministic simulation framework  *(proposed, Phase 5)*
+Lean towards **turmoil** (0.7.2, updated 2026-04) over madsim (0.2.34, last updated 2025-10). Turmoil simulates the network over real tokio. Decide with a spike in Phase 5.
+
+## ADR-0012: Preconfirmation signing latency vs KMS  *(proposed, Phase 6)*
+A remote KMS sign takes tens of milliseconds, which conflicts with the p50 < 50 ms preconf target. Proposed: the KMS-held sequencer identity key signs a per-epoch **session key** registered on L1, and the session key signs preconfirmations. The threat model will record that the session key lives in process memory.
+
+## ADR-0013: Preconfirmation contents and ordering  *(proposed, Phase 6)*
+A preconf commits to `(txHash, slot, l2BlockNumber, txIndex, chainId)`. The batch number is unknown at preconf time; the block-to-batch mapping is bound later by the posted batch header. Instant positional preconfs imply first-come-first-served order within a slot (fee priority governs admission, not reordering). Slashable on L1: equivocation, and a broken positional promise against a posted batch's tx root. Not slashable: lateness, liveness failures, censorship (handled by rotation, reputation, forced inclusion and the escape hatch).
+
+---
+
+## Assumptions (unverified; each must be confirmed or replaced before the phase that depends on it)
+| # | Assumption | Verify in |
+|---|---|---|
+| A1 | Proofs from SDK 6.10.0 are verifiable by the deployed v6.1.x Sepolia verifiers | Phase 4 |
+| A2 | Sepolia `prevrandao` is an acceptable (biasable, documented) leader-schedule seed | Phase 6 |
+| A3 | Chaos Mesh NetworkChaos works on kind under this WSL2 kernel (`CONFIG_NET_SCH_NETEM=m` present) | Phase 10 |
+| A4 | The reported freeze of a v5 Groth16 gateway route (third-party PR, not official) | Phase 4 |
+| A5 | GitHub-hosted runner sizes and free-minute limits for private repos | Phase 0 CI setup |
