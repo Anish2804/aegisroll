@@ -81,6 +81,12 @@ A preconf commits to `(txHash, slot, l2BlockNumber, txIndex, chainId)`. The batc
 ## ADR-0015: Every user tx is a fixed 155 bytes  *(accepted, Phase 1)*
 All three types share a 50-byte header and a 40-byte payload, so the decoder needs no length prefixes, rejects any other length, and batch sizing is exact. A future type with a different layout requires a new `version`.
 
+## ADR-0016: RUSTSEC-2026-0387 (crypto-bigint timing) and the signing boundary  *(accepted, Phase 1)*
+- **Context:** k256 0.13.4 is the only k256 that SP1 6.10 patches (ADR-0005). It depends on crypto-bigint 0.5.5, which is affected by RUSTSEC-2026-0387 (secret-dependent branches; fixed only in ≥0.7.6, checked 2026-12-13).
+- **Exposure:** the leak needs *secret* operands. Protocol code (node and guest) only verifies and recovers signatures, on public data, so it is not exposed. Signing is exposed.
+- **Decision:** signing in `aegis-crypto`/`aegis-types` sits behind an off-by-default `signing` feature enabled only via dev-dependencies (tests use public Anvil keys). Verified that normal builds of `aegis-types` and the zk guest don't enable it. The advisory is ignored in `deny.toml` and `.cargo/audit.toml` **with this reason**.
+- **Obligation (Phase 3/6):** sequencer keys (block headers, preconfirmations) sign through a separate signer: either KMS (the key never leaves AWS), or a local signer on a crate version with crypto-bigint ≥0.7.9. The ignore entry is removed as soon as SP1 patches a fixed k256.
+
 ---
 
 ## Assumptions (unverified; each must be confirmed or replaced before the phase that depends on it)

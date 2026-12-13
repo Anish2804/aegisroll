@@ -4,7 +4,9 @@
 //! Normative: `docs/specs/tx-format.md` §"Signatures". Uses `k256` 0.13.4, the version SP1 6.10
 //! patches, so recovery inside the zkVM guest uses the secp256k1 precompile (ADR-0005).
 
-use k256::ecdsa::{RecoveryId, Signature as K256Signature, SigningKey, VerifyingKey};
+#[cfg(feature = "signing")]
+use k256::ecdsa::SigningKey;
+use k256::ecdsa::{RecoveryId, Signature as K256Signature, VerifyingKey};
 
 use crate::hash::{B256, keccak256};
 
@@ -106,7 +108,10 @@ pub fn recover_address(prehash: &B256, sig: &Signature) -> Result<Address, Signa
 }
 
 /// Signs `prehash` deterministically (RFC 6979) and returns a canonical low-s signature.
-/// Used by wallets/tooling and tests; protocol code only ever *verifies*.
+///
+/// **Test/tooling only** (feature `signing`): not constant-time with k256 0.13 /
+/// crypto-bigint 0.5 (RUSTSEC-2026-0387). Production keys sign via the Phase 3 signer (ADR-0016).
+#[cfg(feature = "signing")]
 pub fn sign_prehash(secret_key: &B256, prehash: &B256) -> Result<Signature, SignatureError> {
     let key =
         SigningKey::from_bytes(secret_key.into()).map_err(|_| SignatureError::InvalidSecretKey)?;
@@ -128,7 +133,8 @@ pub fn sign_prehash(secret_key: &B256, prehash: &B256) -> Result<Signature, Sign
     Ok(out)
 }
 
-/// The address controlled by `secret_key`.
+/// The address controlled by `secret_key` (feature `signing`).
+#[cfg(feature = "signing")]
 pub fn address_of_secret(secret_key: &B256) -> Result<Address, SignatureError> {
     let key =
         SigningKey::from_bytes(secret_key.into()).map_err(|_| SignatureError::InvalidSecretKey)?;
@@ -137,7 +143,11 @@ pub fn address_of_secret(secret_key: &B256) -> Result<Address, SignatureError> {
 
 #[cfg(test)]
 // Test-only big-integer helpers do explicit byte arithmetic.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::arithmetic_side_effects)]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::arithmetic_side_effects
+)]
 mod tests {
     use super::*;
     use hex_literal::hex;

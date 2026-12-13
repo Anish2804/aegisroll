@@ -1,0 +1,5 @@
+# cargo-audit configuration. Every ignore needs a reason and an ADR.
+[advisories]
+# crypto-bigint 0.5 timing side channels (via k256 0.13.4, the only SP1-patched k256).
+# Only verification on public data in protocol code; signing is test-only (ADR-0016).
+ignore = ["RUSTSEC-2026-0387"]

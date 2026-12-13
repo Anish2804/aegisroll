@@ -7,8 +7,10 @@
 extern crate alloc;
 use alloc::vec::Vec;
 
+#[cfg(feature = "signing")]
+use aegis_crypto::SignatureError;
 use aegis_crypto::eip712::{self, Domain, word_address, word_u64, word_u128};
-use aegis_crypto::{Address, B256, Signature, SignatureError, keccak256, recover_address};
+use aegis_crypto::{Address, B256, Signature, keccak256, recover_address};
 
 use crate::codec::{DecodeError, Reader, Writer};
 
@@ -196,7 +198,9 @@ impl UnsignedTx {
         }
     }
 
-    /// Signs with `secret_key` under `domain` (tooling and tests; protocol code only verifies).
+    /// Signs with `secret_key` under `domain` (feature `signing`: tests and tooling only,
+    /// see ADR-0016; protocol code only verifies).
+    #[cfg(feature = "signing")]
     pub fn sign(self, domain: &Domain, secret_key: &B256) -> Result<SignedTx, SignatureError> {
         let sig = aegis_crypto::secp256k1::sign_prehash(secret_key, &self.signing_hash(domain))?;
         Ok(SignedTx { tx: self, sig })
@@ -277,7 +281,7 @@ impl SignedTx {
     }
 
     /// Recovers the sender under `domain`.
-    pub fn sender(&self, domain: &Domain) -> Result<Address, SignatureError> {
+    pub fn sender(&self, domain: &Domain) -> Result<Address, aegis_crypto::SignatureError> {
         recover_address(&self.tx.signing_hash(domain), &self.sig)
     }
 }

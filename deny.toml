@@ -10,7 +10,9 @@ all-features = true
 # are reviewed (ignored entries must carry a reason and an ADR/issue reference).
 unmaintained = "workspace"
 yanked = "deny"
-ignore = []
+ignore = [
+  { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5 via k256 0.13.4 (the only SP1-patched version). Protocol code only verifies/recovers on public data; signing is feature-gated to tests/tooling. Production signer must use a fixed crypto-bigint or KMS (ADR-0016)." },
+]
 
 [licenses]
 # Permissive licenses compatible with distributing this MIT project.

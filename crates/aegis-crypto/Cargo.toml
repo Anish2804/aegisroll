@@ -14,11 +14,15 @@ workspace = true
 [features]
 default = ["std"]
 std = ["k256/std"]
+# Deterministic ECDSA signing. TEST/TOOLING ONLY: k256 0.13 uses crypto-bigint 0.5, affected by
+# RUSTSEC-2026-0387 (timing side channels on secret data). Never enable in production crates (ADR-0016).
+signing = []
 
 [dependencies]
 tiny-keccak = { workspace = true }
 k256 = { workspace = true }
 
 [dev-dependencies]
+aegis-crypto = { path = ".", features = ["signing"] }
 hex-literal = { workspace = true }
 proptest = { workspace = true }
