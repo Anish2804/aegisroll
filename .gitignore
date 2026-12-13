@@ -1,0 +1,90 @@
+# ---- Rust ----
+target/
+**/target/
+*.profraw
+*.profdata
+mutants.out*/
+fuzz/artifacts/
+fuzz/corpus/
+**/fuzz/artifacts/
+**/fuzz/corpus/
+
+# ---- ZK artifacts (large; regenerate locally, never commit) ----
+*.proof
+*.bin.proof
+proofs/
+witness/
+*.witness
+zk/**/elf/
+!zk/fixtures/*.json
+
+# ---- Foundry ----
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+contracts/broadcast/**/dry-run/
+contracts/coverage/
+lcov.info
+
+# ---- Node / web ----
+node_modules/
+.next/
+out/
+.turbo/
+.vercel/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# ---- Secrets: NEVER commit ----
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+keystore/
+keystores/
+wallet*.json
+mnemonic*
+id_rsa*
+id_ed25519*
+kubeconfig*
+*.kubeconfig
+
+# ---- Terraform ----
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# ---- Data / volumes ----
+data/
+.data/
+volumes/
+*.sqlite
+*.db
+*.rocksdb/
+*.mdbx
+
+# ---- Benchmark raw outputs (summaries are committed under benchmarks/results/) ----
+benchmarks/raw/
+criterion/
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*~
