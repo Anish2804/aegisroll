@@ -126,9 +126,18 @@ fn kill_loop(engine: &str) {
     let oracle = oracle_roots(&workload(SEED, BLOCKS));
     let mut rng = Rng(SEED ^ 0xdead);
     let mut acked = 0u64;
-    let (mut done_kills, mut finished, mut mid_kills) = (0u64, false, 0u64);
+    let mut cur = 0u64; // recovered height
+    let mut done_kills = 0u64;
     let mut heights = Vec::new();
-    for _ in 0..kills + 50 {
+    // Each kill is triggered by a random target ACK height (not wall time), so kills land
+    // mid-execution on fast and slow machines alike; then one final run must finish.
+    for _ in 0..kills * 3 + 5 {
+        let kill_now = done_kills < kills;
+        if kill_now && cur + 10 >= BLOCKS {
+            std::fs::remove_dir_all(&dir).unwrap();
+            std::fs::create_dir_all(&dir).unwrap();
+            (cur, acked) = (0, 0);
+        }
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -156,14 +165,18 @@ fn kill_loop(engine: &str) {
                 }
             })
         };
-        let kill_now = done_kills < kills;
         if kill_now {
-            std::thread::sleep(Duration::from_millis(150 + rng.below(600)));
+            let target = cur + 1 + rng.below(BLOCKS - 10 - cur); // <= BLOCKS - 10
+            while last_ack.load(Ordering::SeqCst) < target && child.try_wait().unwrap().is_none() {
+                std::thread::sleep(Duration::from_micros(200));
+            }
+            std::thread::sleep(Duration::from_micros(rng.below(1_000)));
             let _ = child.kill(); // SIGKILL on Unix
         }
         let status = child.wait().unwrap();
         reader.join().unwrap();
-        acked = acked.max(last_ack.load(Ordering::SeqCst));
+        let child_acks = last_ack.load(Ordering::SeqCst);
+        acked = acked.max(child_acks);
         let (height, root) = recover(engine, &dir);
         assert!(
             height >= acked,
@@ -173,33 +186,29 @@ fn kill_loop(engine: &str) {
             root, oracle[height as usize],
             "{engine}: root diverged at {height}"
         );
-        if kill_now && !status.success() {
-            done_kills += 1;
-            // A kill that lands after this child acknowledged a block hits live I/O.
-            if last_ack.load(Ordering::SeqCst) > 0 && height < BLOCKS {
-                mid_kills += 1;
+        cur = height;
+        if kill_now {
+            // Only a kill that interrupted block execution counts toward the requested number.
+            if !status.success() && child_acks > 0 && height < BLOCKS {
+                done_kills += 1;
                 heights.push(height);
             }
-        }
-        if height == BLOCKS {
-            finished = true;
-            if done_kills >= kills {
-                break;
-            }
-            // Workload finished before enough kills: start over on a fresh directory.
-            std::fs::remove_dir_all(&dir).unwrap();
-            std::fs::create_dir_all(&dir).unwrap();
-            acked = 0;
+        } else {
+            assert_eq!(
+                height, BLOCKS,
+                "{engine}: final uninterrupted run did not finish"
+            );
+            break;
         }
     }
-    assert!(finished, "{engine}: workload never completed");
-    assert!(
-        mid_kills * 2 >= kills,
-        "{engine}: only {mid_kills}/{kills} kills hit during block execution"
+    assert_eq!(
+        done_kills, kills,
+        "{engine}: only {done_kills}/{kills} kills interrupted block execution"
     );
+    assert_eq!(cur, BLOCKS, "{engine}: workload never completed");
     let _ = std::fs::remove_dir_all(&dir);
     println!(
-        "kill test: engine={engine} kills={done_kills} mid_execution={mid_kills} recovered_heights={heights:?} blocks={BLOCKS} lost_acks=0 divergences=0"
+        "kill test: engine={engine} kills={done_kills} recovered_heights={heights:?} blocks={BLOCKS} lost_acks=0 divergences=0"
     );
 }
 

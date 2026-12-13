@@ -32,7 +32,7 @@ Spec-first: finalize `docs/specs/{tx-format,state-tree,batch-format}.md` before 
 - [x] `aegis-types`: tx and L1-message types, canonical versioned encoding, non-canonical rejection, low-s check (block/batch types: Phase 3, batch-format.md)
 - [x] `aegis-crypto`: secp256k1 recovery (k256 0.13.4), EIP-712 hashing (verified against Foundry), domain hashing
 - [x] `aegis-state`: path-compressed SMT (Keccak), batched updates, multiproofs (incl. exclusion), naive reference tree
-- [~] `aegis-storage`: column families, WAL with checksums, atomic commits, recovery, snapshots, pruning, crash injection ✅. **KV engine ADR + benchmark (RocksDB vs MDBX) blocked** on libclang (ADR-0019)
+- [x] `aegis-storage`: KV engine ADR + benchmark (RocksDB chosen, MDBX kept; ADR-0019), column families, WAL with checksums, atomic commits, recovery, snapshots, pruning with cursor, crash injection (simulated power loss + real-engine SIGKILL)
 - [x] `aegis-stf` + `aegis-exec` durable serial executor (transfers, swaps, withdrawals, deposits, forced txs, fees)
 
 **Gate:** differential test against the reference tree (≥1,000,000 random ops in CI, 0 mismatches); ≥1,000 randomized crash-injection runs with 0 divergence; deterministic serial executor; property tests green; coverage measured.

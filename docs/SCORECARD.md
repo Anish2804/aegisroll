@@ -110,5 +110,5 @@ submit → preconf → L2 block → posted → proven → finalized: ⏳
 ## Before/after diff
 | Phase | Rows changed |
 |---|---|
-| 1 | State-tree differential ⏳→✅ (1M ops, 0 mismatches, 3 CI seeds). Crash points ⏳→✅ (1,000 runs, 0 divergence). Coverage ⏳→🟡 (measured; exec below target). STF property run: identical status counts on laptop and CI (determinism evidence) |
+| 1 | State-tree differential ⏳→✅ (1M ops, 0 mismatches, 3 CI seeds). Crash points ⏳→✅ (1,000 runs, 0 divergence). Coverage ⏳→🟡 (measured; exec below target). STF property run: identical status counts on laptop and CI (determinism evidence). Real-engine SIGKILL recovery: 20 interrupting kills/engine, 0 lost acks (CI). Storage timing rows stay ⏳ (bench-only) |
 | 0 | gitleaks ✅, cargo-deny ✅, clippy/forbid-unsafe ✅, token contrast ✅; Foundry fuzz/invariant depth configured (not yet exercised by protocol contracts); dev-laptop SP1 hello rows added. Everything else ⏳ |

@@ -19,3 +19,6 @@
 ## Results log
 ### 2026-12-13: SP1 hello-world (Phase 0 gate), `dev-laptop`
 Filled from `make sp1-hello` output; see `benchmarks/results/dev-laptop/`.
+
+### 2026-12-13: KV engines (ADR-0019), `ci` and `dev-laptop`
+`cargo run --release -p aegis-exec --features rocksdb,mdbx --example engine_bench` (2,000 blocks, seed 0xbe7c, retain 64). Raw: `benchmarks/results/ci/kv-engines.jsonl` (rust-ci run 49130258595, GitHub ubuntu-latest, one sample per engine) and `benchmarks/results/dev-laptop/kv-engines.jsonl`. **Decision input only, not publishable:** single samples, shared runners, and WSL2 fsync on the laptop isn't real. Write-volume figures come from `/proc/self/io` (`null` where the kernel doesn't account them, as on WSL2). Re-measure on `bench-*`.
