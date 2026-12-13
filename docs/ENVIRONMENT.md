@@ -23,7 +23,8 @@ Constraint (from the brief, section 12): this changes **how and where** things r
 | Coverage, mutation testing, Slither/Aderyn, clippy, cargo-deny/audit, Trivy, gitleaks | partial | ✅ | |
 | Gas snapshots | ✅ | ✅ (regression check) | |
 | SP1 execute-only (cycle counts) | ✅ | ✅ | |
-| SP1 core/compressed STARK proofs | small programs only (memory-guarded) | | ✅ |
+| SP1 core/compressed STARK proofs | ❌ (prover construction alone ≈3.6 GiB; measured) | ✅ `zk-prove` workflow (on demand) | ✅ |
+| SP1 proof **verification** (light prover) | ✅ | ✅ | ✅ |
 | SP1 Groth16/PLONK wrap (≈14 GB / ≈60 GB RAM per SP1 docs) | ❌ | ❌ | ✅ or Succinct Prover Network (ADR-0006) |
 | State-tree / Block-STM differential tests (≥1M cases) | smoke sizes | ✅ (nightly) | |
 | Deterministic simulation (≥10,000 seeds) | smoke sizes | ✅ (nightly) | |
@@ -46,3 +47,8 @@ Anvil 28545 · Postgres 25432 · API 28080 · web 23000 · Prometheus 29090 · G
 | Date | Task | Peak RSS | Notes |
 |---|---|---|---|
 | 2026-12-13 | `cargo clippy --workspace` (Phase 0 skeleton) | 0.29 GiB | `/usr/bin/time -f %M` |
+| 2026-12-13 | `cargo build --release` of zk host (sp1-sdk 6.10.0, 2 jobs) | 1.35 GiB | cold build ≈20 min cumulative over three attempts (705 s + 441 s + 99 s; first two failed on protoc and MSRV) |
+| 2026-12-13 | SP1 `CpuProver` construction alone (`hello prove`) | ≈3.6 GiB (3,759,288 KiB) | ≈40 s; SP1 warns "memory usage is high" |
+| 2026-12-13 | SP1 core proof attempt (low-memory worker profile) | killed by watchdog at MemAvailable 441 MiB | `scripts/run-guarded.sh 500 …`; did not fit, so proving moved to CI (ADR-0006) |
+| 2026-12-13 | SP1 execute via `LightProver` (`make sp1-execute`) | 43 MiB | vs ≈3.6 GiB through `CpuProver` |
+| 2026-12-13 | `make up` lite stack (Anvil + Postgres) | ≈50 MiB total | 38 s including first image pulls |

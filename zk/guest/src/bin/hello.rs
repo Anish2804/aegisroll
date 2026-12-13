@@ -13,6 +13,10 @@ pub fn main() {
     let n = sp1_zkvm::io::read::<u32>();
     let msg = sp1_zkvm::io::read::<Vec<u8>>();
 
-    let public = HelloPublicValues { n, fib: fibonacci(n), msgHash: hello_msg_hash(&msg).into() };
+    let public = HelloPublicValues {
+        n,
+        fib: fibonacci(n),
+        msgHash: hello_msg_hash(&msg).into(),
+    };
     sp1_zkvm::io::commit_slice(&public.abi_encode());
 }

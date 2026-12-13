@@ -72,19 +72,24 @@ contracts-test: ## forge test (local profile: short fuzz/invariants)
 	cd contracts && FOUNDRY_PROFILE=local forge test
 
 # ---------- ZK ----------
-.PHONY: zk-build sp1-execute sp1-hello
+.PHONY: zk-build sp1-execute sp1-prove sp1-verify
 zk-build: ## Build the SP1 guest + host (release)
 	@scripts/mem-guard.sh
 	cd zk && cargo build --release -p aegis-zk-host
 
-sp1-execute: zk-build ## Execute the hello guest in the SP1 executor (cycle count)
+sp1-execute: zk-build ## Execute the hello guest in the SP1 executor (light prover; cycle count)
 	@mkdir -p $(RESULTS_DIR)
 	zk/target/release/hello execute | tee $(RESULTS_DIR)/sp1-hello-execute.json
 
-sp1-hello: zk-build ## Phase 0 gate: real core STARK proof of the hello guest + verify + tamper check
-	@scripts/mem-guard.sh 2048
+sp1-prove: zk-build ## Real CPU proof (needs >= ~6 GiB free; use the zk-prove workflow on the laptop)
+	@scripts/mem-guard.sh 6144
 	@mkdir -p $(RESULTS_DIR)
-	cd zk && AEGIS_PROOF_DIR=target/proofs target/release/hello prove | tee ../$(RESULTS_DIR)/sp1-hello-prove-core.json
+	cd zk && target/release/hello prove --out target/proofs/hello-core.bin | tee ../$(RESULTS_DIR)/sp1-hello-prove-core.json
+
+sp1-verify: zk-build ## Verify a proof with the light prover: make sp1-verify PROOF=path/to/hello-core.bin
+	@test -n "$(PROOF)" || { echo "usage: make sp1-verify PROOF=path"; exit 2; }
+	@mkdir -p $(RESULTS_DIR)
+	zk/target/release/hello verify --proof $(PROOF) | tee $(RESULTS_DIR)/sp1-hello-verify-core.json
 
 # ---------- hygiene ----------
 .PHONY: secrets contrast

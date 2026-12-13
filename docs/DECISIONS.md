@@ -26,6 +26,7 @@ Reviewers can audit *why*, not just *what*.
 
 ## ADR-0004: Toolchain pins  *(accepted, Phase 0)*
 - Rust **1.100.1** (latest stable, 2026-11-25), edition 2024. Constraints: alloy 2.8.0 needs MSRV 1.94.1, cargo-deny 0.22.3 needs 1.95, SP1 6.10.0 needs 1.91.1.
+- **MSRV 1.96.0** for the workspace: SP1 6.10.0's `succinct` guest toolchain is rustc 1.96.0-dev (found when the first guest build failed on `rust-version = 1.100.1`). Crates compiled into the guest must not use features newer than 1.96. The host still builds with 1.100.1.
 - Linker: Rust ≥1.90 uses the bundled `rust-lld` by default on `x86_64-unknown-linux-gnu`, so no system lld/mold is needed. No sudo is available on the dev box, which made this the deciding factor.
 - `CARGO_BUILD_JOBS=2` on the laptop via `.cargo/config.toml`; CI overrides it through the environment.
 - Foundry **v1.10.1**, Solidity **0.8.28**, OpenZeppelin **v5.7.0**, Node **26 LTS**, Postgres **18**, kind **v0.33.0**, Helm **v4.3.3**, Terraform **v1.17.3** + AWS provider **v6.75.0**.
@@ -39,7 +40,8 @@ Reviewers can audit *why*, not just *what*.
 
 ## ADR-0006: Proving environment  *(proposed, decision needed before Phase 4)*
 - **Measured context:** the dev laptop has 4.8 GiB in WSL and 4 threads. SP1 docs (checked 2026-12-13) state the Groth16 wrap needs about 14 GB RAM and PLONK about 60 GB; local Groth16/PLONK needs at least 16 GB RAM and Docker.
-- **Phase 0 decision:** the hello-world gate uses execute + **core (STARK) proof + verify** locally with the real CPU prover, plus a tamper check. No Groth16 or PLONK on the laptop.
+- **Phase 0 finding (measured):** constructing SP1 6.10's `CpuProver` alone peaks at ≈3.6 GiB RSS, even with a one-worker-per-stage profile (`zk/lowmem.env`). A core-proof attempt was stopped by the memory watchdog at 441 MiB available. Local proving doesn't fit next to the other projects, even for a 17k-cycle program.
+- **Phase 0 decision:** proofs are **generated** on a GitHub-hosted runner by the `zk-prove` workflow (real CPU prover; triggered by the `zk-prove` PR label or manually) and **verified locally** with SP1's `LightProver` (`make sp1-verify`), which verifies real proofs and refuses to generate any. Execution and cycle counting also use the light prover (43 MiB). The mock prover is never used. No Groth16 or PLONK on the laptop.
 - **Options for Phase 4 (reviewer decides):** (a) Succinct Prover Network, if access is obtained; (b) a short-lived cloud VM with ≥32 GB RAM (Groth16) / ≥64 GB (PLONK), costed in `docs/BENCHMARK_PLAN.md`; (c) GPU proving only with explicit approval.
 
 ## ADR-0007: On-chain verifier binding  *(proposed, confirm in Phase 4)*

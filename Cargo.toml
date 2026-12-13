@@ -8,7 +8,10 @@ exclude = ["zk"]
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.100.1"
+# MSRV is bounded by the SP1 `succinct` guest toolchain (rustc 1.96 for SP1 6.10.0), because
+# aegis-types/crypto/state/stf are compiled inside the zkVM guest. The host builds with the
+# pinned 1.100.1 from rust-toolchain.toml. CI checks both (ADR-0004).
+rust-version = "1.96.0"
 license = "MIT"
 repository = "https://github.com/Anish2804/aegisroll"
 publish = false
