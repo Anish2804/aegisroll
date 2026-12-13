@@ -20,6 +20,13 @@ dependencies = [
 [[package]]
 name = "aegis-exec"
 version = "0.0.1"
+dependencies = [
+ "aegis-crypto",
+ "aegis-state",
+ "aegis-stf",
+ "aegis-storage",
+ "aegis-types",
+]
 
 [[package]]
 name = "aegis-l1"
@@ -75,6 +82,11 @@ dependencies = [
 [[package]]
 name = "aegis-storage"
 version = "0.0.1"
+dependencies = [
+ "aegis-crypto",
+ "aegis-state",
+ "proptest",
+]
 
 [[package]]
 name = "aegis-telemetry"

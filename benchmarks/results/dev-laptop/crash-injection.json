@@ -1,0 +1,1 @@
+{"env":"dev-laptop","test":"aegis-exec crash_injection_runs","profile":"release","runs_per_seed":1000,"seeds":[50341,1,777,31337],"crashes":[1502,1483,1453,1487],"replayed_blocks":[228,251,206,233],"torn_bytes":[66700,70409,50910,68174],"divergences":0,"test_s_seed_50341":22.01,"mutation_check":"WAL fsync removed -> harness fails within 300 runs","date":"2026-12-13"}

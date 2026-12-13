@@ -12,3 +12,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+aegis-crypto = { workspace = true, features = ["std"] }
+aegis-types = { workspace = true, features = ["std"] }
+aegis-state = { workspace = true, features = ["std"] }
+aegis-stf = { workspace = true, features = ["std"] }
+aegis-storage = { workspace = true }
+
+[dev-dependencies]
+aegis-types = { workspace = true, features = ["std", "signing"] }

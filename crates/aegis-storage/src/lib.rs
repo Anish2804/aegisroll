@@ -1,5 +1,27 @@
-//! Persistent storage: KV backend (RocksDB or MDBX per ADR), write-ahead log, crash recovery, snapshots and pruning.
+//! Persistent storage: a key-value backend interface with column families and atomic batches,
+//! a checksummed segmented write-ahead log, a versioned content-addressed node store with
+//! safe pruning, and verified snapshots. A simulated file system and crash clock drive the
+//! crash-injection tests deterministically.
 //!
-//! Implementation phase: Phase 1 (see `docs/PLAN.md`). Until then this crate is an
-//! intentionally empty skeleton: it exports nothing and makes no behavioural claims.
+//! Normative: `docs/specs/storage.md`. Engine choice: ADR-0019.
 #![forbid(unsafe_code)]
+
+pub mod crc;
+pub mod fs;
+pub mod kv;
+pub mod nodes;
+pub mod snapshot;
+pub mod wal;
+
+pub use fs::{Clock, CrashClock, SimFs, StdFs, WalFs};
+pub use kv::{Cf, Kv, MemKv, Op, WriteBatch};
+pub use nodes::{KvNodes, prune, root_at, stage_version};
+pub use wal::{Recovered, Wal, WalError};
+
+#[cfg(test)]
+#[allow(
+    clippy::arithmetic_side_effects,
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing
+)]
+mod tests;

@@ -29,11 +29,11 @@ Status legend: `[x]` done and verified, `[~]` in progress, `[ ]` not started, `[
 
 ## Phase 1: Core types, state tree, storage, WAL, serial STF  `[ ]`
 Spec-first: finalize `docs/specs/{tx-format,state-tree,batch-format}.md` before writing code.
-- [ ] `aegis-types`: tx/block/batch types, canonical versioned encoding, non-canonical rejection, low-s check
-- [ ] `aegis-crypto`: secp256k1 recovery (k256 0.13.4), EIP-712 hashing, Merkle utils
-- [ ] `aegis-state`: path-compressed SMT (Keccak), batched updates, multiproofs, exclusion proofs, naive reference tree
-- [ ] `aegis-storage`: KV backend ADR + benchmark (RocksDB vs MDBX), column families, WAL with checksums, atomic commits, recovery, snapshots, pruning, failpoints
-- [ ] `aegis-stf` + `aegis-exec` serial executor (transfers, swaps, withdrawals, deposits, forced txs, fees)
+- [x] `aegis-types`: tx and L1-message types, canonical versioned encoding, non-canonical rejection, low-s check (block/batch types: Phase 3, batch-format.md)
+- [x] `aegis-crypto`: secp256k1 recovery (k256 0.13.4), EIP-712 hashing (verified against Foundry), domain hashing
+- [x] `aegis-state`: path-compressed SMT (Keccak), batched updates, multiproofs (incl. exclusion), naive reference tree
+- [~] `aegis-storage`: column families, WAL with checksums, atomic commits, recovery, snapshots, pruning, crash injection ✅. **KV engine ADR + benchmark (RocksDB vs MDBX) blocked** on libclang (ADR-0019)
+- [x] `aegis-stf` + `aegis-exec` durable serial executor (transfers, swaps, withdrawals, deposits, forced txs, fees)
 
 **Gate:** differential test against the reference tree (≥1,000,000 random ops in CI, 0 mismatches); ≥1,000 randomized crash-injection runs with 0 divergence; deterministic serial executor; property tests green; coverage measured.
 

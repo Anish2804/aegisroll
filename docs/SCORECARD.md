@@ -18,10 +18,10 @@ Legend: ⏳ not yet measured · ✅ meets target · ⚠️ measured, misses targ
 ## B. State, storage, recovery
 | Metric | Target | Measured | Env | Evidence |
 |---|---|---|---|---|
-| State-tree differential ops, root mismatches | ≥1,000,000, 0 | ⏳ | ci | |
+| State-tree differential ops, root mismatches | ≥1,000,000, 0 | ✅ 1,000,006 and 1,000,084 ops, 0 mismatches (2 CI runs, fresh seeds) | ci | rust-ci runs 49118601578, 49119340036 |
 | Root-update throughput (1k/10k/100k batch) | published | ⏳ | bench | |
 | Witness size per tx; multiproof gen time | published | ⏳ | bench | |
-| Crash points tested, divergence | ≥1,000, 0 | ⏳ | ci | |
+| Crash points tested, divergence | ≥1,000, 0 | ✅ 1,000 runs / 1,444 injected crashes (incl. during recovery, torn writes), 0 divergences, 0 lost acks per CI run | ci | rust-ci run 49120673398; storage.md §6 |
 | Recovery time vs chain length (10k/100k/1M) | published | ⏳ | bench | |
 | WAL fsync-policy trade-off table | published | ⏳ | bench | |
 | Snapshot create/restore time and size; pruning effect; amplification; growth per 1M txs | published | ⏳ | bench | |
@@ -87,7 +87,7 @@ submit → preconf → L2 block → posted → proven → finalized: ⏳
 | Metric | Target | Measured | Env | Evidence |
 |---|---|---|---|---|
 | clippy `-D warnings`; `forbid(unsafe_code)` | clean; all crates | ✅ clean; 16/16 crates | laptop | `make lint` |
-| Coverage aegis-state/stf/exec/storage (others) | ≥85% (≥75%) | ⏳ | ci | |
+| Coverage aegis-state/stf/exec/storage (others) | ≥85% (≥75%) | 🟡 lines: state 93.7%, stf 95.1%, storage 85.6%, **exec 79.1% (below target)**; others: types 93.6%, crypto 90.0% | ci | cargo-llvm-cov 0.9.4, rust-ci run 49120673398 (default test sizes) |
 | cargo-mutants score (core crates) | published | ⏳ | ci | |
 | cargo-fuzz campaigns ≥1 h each, crashes | 0 | ⏳ | ci/bench | |
 | Criterion regression guard | active | ⏳ | ci | |
@@ -110,4 +110,5 @@ submit → preconf → L2 block → posted → proven → finalized: ⏳
 ## Before/after diff
 | Phase | Rows changed |
 |---|---|
+| 1 | State-tree differential ⏳→✅ (1M ops, 0 mismatches, 3 CI seeds). Crash points ⏳→✅ (1,000 runs, 0 divergence). Coverage ⏳→🟡 (measured; exec below target). STF property run: identical status counts on laptop and CI (determinism evidence) |
 | 0 | gitleaks ✅, cargo-deny ✅, clippy/forbid-unsafe ✅, token contrast ✅; Foundry fuzz/invariant depth configured (not yet exercised by protocol contracts); dev-laptop SP1 hello rows added. Everything else ⏳ |

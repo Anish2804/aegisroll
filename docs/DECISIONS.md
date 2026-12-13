@@ -108,6 +108,20 @@ All three types share a 50-byte header and a 40-byte payload, so the decoder nee
 - **Admission rejects make a sequenced block invalid, but only consume a forced tx.** The sequencer can always avoid the former; it cannot refuse the latter (censorship resistance).
 - **Reads outside a proof fail, never default to zero.** A missing node in the guest is a proving error, not an empty account.
 
+## ADR-0019: KV engine (RocksDB vs MDBX)  *(proposed: blocked on local build dependencies)*
+- **Status:** `aegis-storage` is engine-independent: the `Kv` trait has CFs, ordered ranges and atomic durable batches, and `MemKv` is in use. The decision requires the benchmark in BENCHMARK_PLAN.md: write/read amplification, commit latency with fsync, recovery time, and DB size growth with pruning.
+- **Blocker:** `librocksdb-sys` (rust-rocksdb 0.55.0) and the MDBX bindings run bindgen at build time, which needs libclang, and the laptop has no clang and no passwordless sudo (ENVIRONMENT.md). The reviewer needs to install `clang libclang-dev` (apt). CI runners have clang, so engine CI and benchmarks are not blocked there.
+- **Leaning:** RocksDB. It has column families matching §1, mature WriteBatch atomicity with `sync=true`, and is the common choice in rollup nodes. MDBX has lower read latency and no compaction, but a single writer and mmap sizing. To be confirmed by measurement, not asserted.
+
+## ADR-0020: Crash testing by deterministic simulation  *(accepted, Phase 1)*
+- **Options:** (a) the `fail` crate's failpoints with panics; (b) killing real processes; (c) a deterministic simulated FS/KV with a crash clock.
+- **Decision:** (c) for the ≥1,000-run gate, with (b) added per engine in ADR-0019.
+- **Why:**
+  - (a) and (b) can't model unsynced data (the page cache survives a process kill), so they never produce torn writes, which are the hard case.
+  - The `fail` crate's global registry also conflicts with parallel tests.
+  - (c) is reproducible from a printed seed, needs no root, runs 1,000 runs in ~22 s (dev laptop), and crashes at *every* I/O op class, including inside recovery.
+- **Limits:** it assumes engine atomicity and POSIX fsync semantics (storage.md §6).
+
 ---
 
 ## Assumptions (unverified; each must be confirmed or replaced before the phase that depends on it)
