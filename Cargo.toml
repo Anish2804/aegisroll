@@ -50,7 +50,7 @@ aegis-storage = { path = "crates/aegis-storage" }
 # https://docs.succinct.xyz/docs/sp1/writing-programs/patched-crates
 tiny-keccak = { version = "=2.0.2", default-features = false, features = ["keccak"] }
 # secp256k1: 0.13.4 is the version SP1 6.10 patches (patch-k256-13.4-sp1-6.10.0); not 0.14.
-k256 = { version = "=0.13.4", default-features = false, features = ["ecdsa"] }
+k256 = { version = "=0.14.0", default-features = false, features = ["ecdsa"] }
 
 # Testing
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
