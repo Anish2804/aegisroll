@@ -87,6 +87,20 @@ All three types share a 50-byte header and a 40-byte payload, so the decoder nee
 - **Decision:** signing in `aegis-crypto`/`aegis-types` sits behind an off-by-default `signing` feature enabled only via dev-dependencies (tests use public Anvil keys). Verified that normal builds of `aegis-types` and the zk guest don't enable it. The advisory is ignored in `deny.toml` and `.cargo/audit.toml` **with this reason**.
 - **Obligation (Phase 3/6):** sequencer keys (block headers, preconfirmations) sign through a separate signer: either KMS (the key never leaves AWS), or a local signer on a crate version with crypto-bigint ≥0.7.9. The ignore entry is removed as soon as SP1 patches a fixed k256.
 
+## ADR-0017: State tree = path-compressed binary SMT, content-addressed nodes, preimage multiproofs  *(accepted, Phase 1)*
+- **Options:** (a) path-compressed binary sparse Merkle tree; (b) indexed incremental Merkle tree plus an authenticated address→index map; (c) a 16-ary Jellyfish-style tree.
+- **Decision:** (a), binary with Keccak and domain separation (spec state-tree.md).
+- **Why:**
+  - Exclusion proofs come for free (the escape hatch needs them).
+  - The root depends only on the state (no index allocation, so no ordering consensus problem).
+  - Binary nodes are the cheapest to verify in Solidity and in the zkVM (Keccak precompile, 64-byte preimages).
+  - The update code is small enough to share between node and guest.
+  - (c) shortens paths but needs 15 siblings per level in proofs; (b) needs a second structure for exclusion.
+- **Consequences:**
+  - Path length is ~log₂(n) for Keccak-derived keys and up to 256 under adversarial prefix grinding. Grinding costs 2^d hashes per extra depth d, and work is bounded per tx by gas metering (Phase 3).
+  - Multiproofs expand off-path siblings one level (64 vs 32 bytes) so deletions need no trusted hints. The measured size trade-off goes in BENCHMARKS when the guest consumes proofs (Phase 4).
+  - Content addressing makes multi-version pruning need version-aware bookkeeping (Phase 1 step 4).
+
 ---
 
 ## Assumptions (unverified; each must be confirmed or replaced before the phase that depends on it)
