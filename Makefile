@@ -64,12 +64,24 @@ audit: ## cargo-audit (RustSec advisories)
 	cargo audit
 
 # ---------- contracts ----------
-.PHONY: contracts-build contracts-test
+.PHONY: contracts-build contracts-test contracts-gas contracts-ci e2e-l1 fixtures
 contracts-build: ## forge build
 	cd contracts && forge build
 
 contracts-test: ## forge test (local profile: short fuzz/invariants)
 	cd contracts && FOUNDRY_PROFILE=local forge test
+
+contracts-ci: ## forge test at CI depth (10k fuzz runs, 1000x50 invariants)
+	cd contracts && FOUNDRY_PROFILE=ci forge test
+
+contracts-gas: ## update gas snapshots (.gas-snapshot + snapshots/GasTest.json)
+	cd contracts && forge snapshot --no-match-test "testFuzz|invariant" && forge test --match-contract GasTest
+
+fixtures: ## regenerate Rust->Solidity fixtures (contracts/test/fixtures)
+	AEGIS_WRITE_FIXTURES=1 cargo test -q -p aegis-fixtures
+
+e2e-l1: ## L1 flow on a fresh `make up` Anvil (fake proof until Phase 4)
+	scripts/e2e-l1-flow.sh
 
 # ---------- ZK ----------
 .PHONY: zk-build sp1-execute sp1-prove sp1-verify

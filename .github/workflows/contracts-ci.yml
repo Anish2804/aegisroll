@@ -33,7 +33,22 @@ jobs:
           version: v1.10.1
       - run: forge --version
       - run: forge fmt --check
+      - name: lint (src + script; every suppression carries a reason inline)
+        run: forge lint -D warnings src script
       - run: forge build --sizes
       - run: forge test -vvv
+      - name: gas snapshots (deterministic EVM gas; fails on any change)
+        env:
+          FOUNDRY_PROFILE: default
+          FORGE_SNAPSHOT_CHECK: "true"
+        run: |
+          forge snapshot --check --no-match-test "testFuzz|invariant"
+          forge test --match-contract GasTest
+      - name: coverage (src only)
+        env:
+          FOUNDRY_PROFILE: default
+        run: |
+          forge coverage --report summary --no-match-coverage "(test|script)/" | tee coverage.txt
+          { echo '### Contract coverage'; grep -E '^\| (File|src|Total)' coverage.txt; } >> "$GITHUB_STEP_SUMMARY"
       - name: Gas report
         run: forge test --gas-report | tee gas-report.txt
