@@ -64,6 +64,13 @@ dependencies = [
 [[package]]
 name = "aegis-stf"
 version = "0.0.1"
+dependencies = [
+ "aegis-crypto",
+ "aegis-state",
+ "aegis-types",
+ "hex-literal",
+ "proptest",
+]
 
 [[package]]
 name = "aegis-storage"

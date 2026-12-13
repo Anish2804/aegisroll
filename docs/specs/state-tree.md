@@ -11,10 +11,11 @@ The root therefore depends only on the set, not on insertion order or batching (
 ## 2. Key space (one leaf per field, for fine-grained conflicts in Block-STM)
 | Leaf | Key | Value (canonical, fixed width) |
 |---|---|---|
-| Account nonce | `domain_hash(state-key, 0x01 ‖ address)` | `u64` |
-| Balance | `domain_hash(state-key, 0x02 ‖ address ‖ assetId)` | `u128` |
-| AMM pool | `domain_hash(state-key, 0x03 ‖ poolId)` | `(assetA u32, assetB u32, reserveA u128, reserveB u128, totalShares u128)` |
-| Globals | `domain_hash(state-key, 0x04 ‖ id)` | e.g. fee sink balance, withdrawal counter, L1 queue index |
+| Account nonce | `domain_hash(state-key, 0x01 ‖ address)` | `u64` (all integers big-endian, fixed width) |
+| Balance | `domain_hash(state-key, 0x02 ‖ address ‖ assetId u32)` | `u128` |
+| AMM pool | `domain_hash(state-key, 0x03 ‖ poolId u32)` | `assetA u32 · assetB u32 · reserveA u128 · reserveB u128 · totalShares u128` (56 bytes, `assetA < assetB`) |
+| Globals | `domain_hash(state-key, 0x04 ‖ id u32)` | 1 = fee sink `u128`, 2 = next L1 queue index `u64`, 3 = L1 queue hash `B256` |
+| Asset registry | `domain_hash(state-key, 0x05 ‖ assetId)` | L1 token address (20 bytes); ETH (0) is implicit |
 
 Absent keys equal the zero value. A leaf whose value becomes zero is **deleted**, so the root depends only on the logical state.
 
