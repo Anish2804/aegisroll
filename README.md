@@ -12,8 +12,8 @@
 ## Status
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Foundation: workspace, toolchains, local stack, CI, specs, design system | **in review** |
-| 1 | Types, state tree, storage + WAL, serial STF | planned |
+| 0 | Foundation: workspace, toolchains, local stack, CI, specs, design system | ✅ done (real proof generation deferred to Phase 4) |
+| 1 | Types, state tree, storage + WAL, serial STF | in progress |
 | 2 | L1 contracts v1 (Inbox, Vault, RollupCore, Governance) | planned |
 | 3 | Sequencer, batches, calldata DA, derivation from L1 | planned |
 | 4 | SP1 guest + prover + on-chain verification on Sepolia | planned |
