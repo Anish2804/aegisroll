@@ -36,12 +36,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: zk
-      - name: Lint zk workspace
-        working-directory: zk
-        run: cargo clippy --release -p aegis-zk-host -p aegis-zk-common --locked -- -D warnings
       - name: Build
         working-directory: zk
         run: cargo build --release -p aegis-zk-host --locked
+      # After the build: sp1-build skips the guest under clippy, so include_elf! needs the ELF.
+      - name: Lint zk workspace
+        working-directory: zk
+        run: cargo clippy --release -p aegis-zk-host -p aegis-zk-common --locked -- -D warnings
       - name: Execute hello in the SP1 executor (asserts output == host reference)
         working-directory: zk
         env:
