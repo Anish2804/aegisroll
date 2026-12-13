@@ -1,0 +1,9 @@
+{
+  "L1Inbox.enqueueForcedTx(155 bytes)": "66925",
+  "L1Vault.claimWithdrawal(ETH, 8-leaf tree)": "117078",
+  "L1Vault.depositERC20": "136105",
+  "L1Vault.depositETH": "79318",
+  "RollupCore.finalizeBatches(1)": "32995",
+  "RollupCore.proveBatch(checks only, fake verifier)": "115983",
+  "RollupCore.submitBatch(4 KiB)": "172146"
+}
