@@ -29,6 +29,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "aegis-fixtures"
+version = "0.0.1"
+dependencies = [
+ "aegis-crypto",
+ "aegis-exec",
+ "aegis-state",
+ "aegis-stf",
+ "aegis-types",
+]
+
+[[package]]
 name = "aegis-l1"
 version = "0.0.1"
 

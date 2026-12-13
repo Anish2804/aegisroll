@@ -1,11 +1,12 @@
 name: e2e
 # Phase 0: the lite stack comes up healthy from a fresh clone (the `make up` gate).
-# Scenario suites (deposit -> withdraw, derivation, tamper, chaos) are added in their phases.
+# Phase 2: the L1 deposit -> forced tx -> batch -> proof (FAKE until Phase 4) -> finalize -> withdraw
+# flow on that Anvil (scripts/e2e-l1-flow.sh). Later scenario suites are added in their phases.
 on:
   push:
     branches: [main]
   pull_request:
-    paths: ["docker-compose.yml", "Makefile", "scripts/**", ".github/workflows/e2e.yml"]
+    paths: ["docker-compose.yml", "Makefile", "scripts/**", "contracts/**", ".github/workflows/e2e.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +20,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
       - name: make up (lite profile)
         env:
           AEGIS_MEM_GUARD: "off"
@@ -31,6 +37,8 @@ jobs:
           test "$(echo "$out" | jq -r .result)" = "0x7a69"
       - name: Postgres accepts connections
         run: docker exec aegisroll-postgres pg_isready -U aegis -d aegis
+      - name: L1 flow (deposit -> batch -> fake proof -> finalize -> withdraw)
+        run: scripts/e2e-l1-flow.sh
       - name: Logs on failure
         if: failure()
         run: docker compose --profile lite logs

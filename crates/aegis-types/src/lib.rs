@@ -6,11 +6,15 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
 
+pub mod batch;
 pub mod codec;
 pub mod l1msg;
+pub mod merkle;
 pub mod tx;
+pub mod withdrawal;
 
 pub use aegis_crypto::{Address, B256, Signature};
+pub use batch::BatchHeader;
 pub use codec::DecodeError;
 pub use l1msg::L1Message;
 pub use tx::{Amount, AssetId, NATIVE_ASSET, PoolId, SignedTx, TxCommon, TxPayload, UnsignedTx};

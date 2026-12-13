@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 | Foundation: workspace, toolchains, local stack, CI, specs, design system | ✅ done (real proof generation deferred to Phase 4) |
 | 1 | Types, state tree, storage + WAL, serial STF | ✅ done |
-| 2 | L1 contracts v1 (Inbox, Vault, RollupCore, Governance) | planned |
+| 2 | L1 contracts v1 (Inbox, Vault, RollupCore, Governance) | ✅ done (proofs faked until Phase 4) |
 | 3 | Sequencer, batches, calldata DA, derivation from L1 | planned |
 | 4 | SP1 guest + prover + on-chain verification on Sepolia | planned |
 | 5–13 | P2P, preconfs and slashing, Block-STM, observability, platform, chaos, console, hardening, release | planned |
@@ -29,6 +29,8 @@
 - A deterministic STF (fees, transfers, AMM swaps, withdrawals, deposits, forced txs) that gives identical results over the full tree and over a multiproof's partial tree, as the zkVM guest will need.
 - A durable executor (WAL + atomic commits + recovery) on RocksDB (MDBX also supported and tested); real-engine processes are SIGKILLed mid-block in CI and recover with nothing lost.
 - Crash simulation: every CI run injects ~1,400 simulated power losses across 1,000 runs, with 0 divergences so far.
+- L1 contracts (Foundry): `L1Inbox`, `L1Vault` and `RollupCore` with a timelock and a pause-only council. Every line and branch is covered by tests; fuzzing and invariants run at full depth in CI; Rust and Solidity are cross-checked byte for byte.
+- `make e2e-l1`: deposit → forced tx → batch → finalize → withdraw on local Anvil, using a batch really executed by the STF. **The proof is fake** (a test-only verifier that refuses any chain but local Anvil) until Phase 4.
 
 Everything else is **planned**; the full checklist is in [docs/PLAN.md](docs/PLAN.md).
 
