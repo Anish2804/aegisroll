@@ -47,7 +47,12 @@ jobs:
         env:
           AEGIS_BENCH_ENV: ci-github-hosted
           N: ${{ inputs.n || '1000' }}
-        run: /usr/bin/time -v ./target/release/hello prove --n "$N" --out proofs/hello-core.bin | tee proofs-hello-core.json
+        # Low-memory worker profile + watchdog: the first attempt with SP1 defaults exhausted
+        # the 2-core / 7.7 GiB runner after ~6 min and the runner was lost (no logs).
+        run: |
+          set -a; . ./lowmem.env; set +a
+          (while sleep 30; do echo "mem-sample: $(free -m | awk '/^Mem:/ {print "used=" $3 "MiB avail=" $7 "MiB"}')"; done) &
+          ../scripts/run-guarded.sh 400 4800 -- ./target/release/hello prove --n "$N" --out proofs/hello-core.bin | tee proofs-hello-core.json
       - name: Independent verification with the light prover
         working-directory: zk
         env:
