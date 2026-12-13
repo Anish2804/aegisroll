@@ -7,12 +7,17 @@
 #![forbid(unsafe_code)]
 
 pub mod crc;
+pub mod engines;
 pub mod fs;
 pub mod kv;
 pub mod nodes;
 pub mod snapshot;
 pub mod wal;
 
+#[cfg(feature = "mdbx")]
+pub use engines::MdbxKv;
+#[cfg(feature = "rocksdb")]
+pub use engines::RocksKv;
 pub use fs::{Clock, CrashClock, SimFs, StdFs, WalFs};
 pub use kv::{Cf, Kv, MemKv, Op, WriteBatch};
 pub use nodes::{KvNodes, prune, root_at, stage_version};

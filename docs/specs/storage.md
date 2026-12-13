@@ -8,9 +8,9 @@
 | `nodes` | node hash | `birth u64 · tag u8 · body` (leaf: `key · value`; internal: `left · right`) |
 | `stale` | `version u64 · hash` | empty: the node stopped being reachable at `version` |
 | `roots` | `version u64` | root (every retained version) |
-| `meta` | `"head"` | `height u64 · root` |
+| `meta` | `"head"` / `"pruned"` | `height u64 · root` / prune cursor `u64` |
 
-Engines: RocksDB or MDBX (ADR-0019, pending benchmark). `MemKv` is used for tests and simulation. Every node read is re-hashed, so a corrupted value is detected, never trusted.
+Engines (features `rocksdb`, `mdbx`): `RocksKv` (one column family per CF; `WriteBatch` with `sync=true`) and `MdbxKv` (one named table per CF; one RW transaction in `SyncMode::Durable`). The choice is in ADR-0019. `MemKv` is used for tests and simulation. All three pass the same conformance test against the in-memory model, including across reopens. Every node read is re-hashed, so a corrupted value is detected, never trusted.
 
 ## 2. Write-ahead log
 - Segments are named `wal-<firstHeight:020>.log`, with header `"AEGISWAL" · 0x01 · firstHeight u64`.
@@ -24,7 +24,7 @@ Engines: RocksDB or MDBX (ADR-0019, pending benchmark). `MemKv` is used for test
 ## 3. Versions and pruning
 - Committing block `h` writes one atomic batch: new nodes (`birth = h`), stale entries `(h, hash)` (excluding any hash that is also re-created in `h`), `roots[h]` and `head`.
 - Pruning to `oldest` deletes each stale entry `(v, hash)` with `v ≤ oldest`, but deletes the node only if `birth ≤ v`. A node that was re-created later (same content, same hash) is kept, which is the content-addressing hazard of ADR-0017. Roots below `oldest` are deleted.
-- Pruning is idempotent and resumable.
+- Pruning is idempotent and resumable. A persisted cursor `pruned = P` (written in the same batch) records that every stale entry below `P` is processed, so scans start at `P`. Without it, an LSM engine re-scans the tombstones of every earlier prune. Measured on RocksDB: per-block latency 5.5 → 1.0 ms p50 (dev laptop).
 
 ## 4. Snapshots
 - Format: `"AEGISSNP" · 0x01 · height u64 · root · count u64 · (len u32 · node)* · crc32c`, with nodes in DFS order and no birth versions.
@@ -49,4 +49,5 @@ Any I/O error from `execute` is fatal for the handle: reopen.
 - **End of run:** same final root as the oracle; nodes stored == nodes reachable from the retained versions (no dangling, no leak); pruned roots gone; snapshot round-trip.
 - **CI:** 1,000 runs per CI run with a fresh seed.
 - **Mutation check:** removing the WAL fsync makes the harness fail within 300 runs.
-- **Limits:** the simulation trusts the engine's atomic-batch guarantee and POSIX fsync semantics. Real-engine process-kill tests come with the engine adapters (ADR-0019).
+- **Limits:** the simulation trusts the engine's atomic-batch guarantee and POSIX fsync semantics.
+- **Real engines (`aegis-exec/tests/kill.rs`):** a child process runs the executor on RocksDB/MDBX and real WAL files and is SIGKILLed at random moments. Kills only count if they land after the child acknowledged a block, and most must. After each kill the parent recovers and checks no lost ack and the oracle root. This covers process crashes of the real engines; it doesn't reproduce power loss, because the page cache survives SIGKILL.

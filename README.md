@@ -13,7 +13,7 @@
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation: workspace, toolchains, local stack, CI, specs, design system | ✅ done (real proof generation deferred to Phase 4) |
-| 1 | Types, state tree, storage + WAL, serial STF | in progress (all gates green in CI; KV engine adapters blocked on a local build dependency) |
+| 1 | Types, state tree, storage + WAL, serial STF | ✅ done |
 | 2 | L1 contracts v1 (Inbox, Vault, RollupCore, Governance) | planned |
 | 3 | Sequencer, batches, calldata DA, derivation from L1 | planned |
 | 4 | SP1 guest + prover + on-chain verification on Sepolia | planned |
@@ -27,7 +27,8 @@
 - Transactions: strict canonical encoding, secp256k1 with low-s, and EIP-712 signatures that are byte-identical to Foundry's signer.
 - State tree: a path-compressed Keccak sparse Merkle tree with multiproofs. Every CI run checks 1,000,000 random operations against a naive reference (0 mismatches so far).
 - A deterministic STF (fees, transfers, AMM swaps, withdrawals, deposits, forced txs) that gives identical results over the full tree and over a multiproof's partial tree, as the zkVM guest will need.
-- A durable executor (WAL + atomic commits + recovery). Every CI run injects ~1,400 simulated power losses across 1,000 runs, with 0 divergences so far.
+- A durable executor (WAL + atomic commits + recovery) on RocksDB (MDBX also supported and tested); real-engine processes are SIGKILLed mid-block in CI and recover with nothing lost.
+- Crash simulation: every CI run injects ~1,400 simulated power losses across 1,000 runs, with 0 divergences so far.
 
 Everything else is **planned**; the full checklist is in [docs/PLAN.md](docs/PLAN.md).
 

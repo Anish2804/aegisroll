@@ -97,3 +97,35 @@ jobs:
             grep -E "^(Filename|crates/|TOTAL)" cov.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  engines:
+    # ADR-0019: real RocksDB/MDBX adapters (bindgen needs libclang; preinstalled on the runner).
+    name: KV engines (conformance · SIGKILL recovery · benchmark)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "CARGO_BUILD_JOBS=$(nproc)" >> "$GITHUB_ENV"
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: engines
+      - run: cargo clippy --locked -p aegis-storage -p aegis-exec --features aegis-storage/rocksdb,aegis-storage/mdbx,aegis-exec/rocksdb,aegis-exec/mdbx --all-targets -- -D warnings
+      - name: conformance against the in-memory model
+        run: cargo test --release --locked -p aegis-storage --features rocksdb,mdbx --test engines
+      - name: SIGKILL recovery (20 kills per engine)
+        env:
+          AEGIS_KILLS: "20"
+        run: cargo test --release --locked -p aegis-exec --features rocksdb,mdbx --test kill -- --nocapture --test-threads 1
+      - name: engine benchmark (env = ci)
+        env:
+          AEGIS_BENCH_ENV: ci
+          AEGIS_BENCH_BLOCKS: "2000"
+        run: |
+          mkdir -p benchmarks/results/ci
+          cargo run --release --locked -p aegis-exec --features rocksdb,mdbx --example engine_bench | tee benchmarks/results/ci/kv-engines.jsonl
+          { echo '### KV engine benchmark (ci runner)'; echo '```json'; cat benchmarks/results/ci/kv-engines.jsonl; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kv-engines-ci
+          path: benchmarks/results/ci/kv-engines.jsonl

@@ -108,10 +108,26 @@ All three types share a 50-byte header and a 40-byte payload, so the decoder nee
 - **Admission rejects make a sequenced block invalid, but only consume a forced tx.** The sequencer can always avoid the former; it cannot refuse the latter (censorship resistance).
 - **Reads outside a proof fail, never default to zero.** A missing node in the guest is a proving error, not an empty account.
 
-## ADR-0019: KV engine (RocksDB vs MDBX)  *(proposed: blocked on local build dependencies)*
-- **Status:** `aegis-storage` is engine-independent: the `Kv` trait has CFs, ordered ranges and atomic durable batches, and `MemKv` is in use. The decision requires the benchmark in BENCHMARK_PLAN.md: write/read amplification, commit latency with fsync, recovery time, and DB size growth with pruning.
-- **Blocker:** `librocksdb-sys` (rust-rocksdb 0.55.0) and the MDBX bindings run bindgen at build time, which needs libclang, and the laptop has no clang and no passwordless sudo (ENVIRONMENT.md). The reviewer needs to install `clang libclang-dev` (apt). CI runners have clang, so engine CI and benchmarks are not blocked there.
-- **Leaning:** RocksDB. It has column families matching §1, mature WriteBatch atomicity with `sync=true`, and is the common choice in rollup nodes. MDBX has lower read latency and no compaction, but a single writer and mmap sizing. To be confirmed by measurement, not asserted.
+## ADR-0019: KV engine = RocksDB (MDBX kept as a tested alternative)  *(accepted, Phase 1)*
+- **Candidates:** `rocksdb` 0.25.0 (rust-rocksdb org; synced `WriteBatch`, one CF per table) and `libmdbx` 0.9.0 (durable RW transactions, named tables). Both sit behind `aegis-storage`'s `Kv` trait and features. Both pass the conformance suite against the in-memory model and SIGKILL recovery tests (20 interrupting kills per engine, 0 lost acks, 0 divergences) in CI.
+- **Measurement** (`engine_bench`, 2,000 durable blocks with ~3.5 items each, retain 64; `benchmarks/results/ci/kv-engines.jsonl`, rust-ci run 49130258595, one sample per engine):
+
+  | | RocksDB | MDBX |
+  |---|---|---|
+  | bytes written per block (WAL + KV) | **24.8 KB** | 805 KB |
+  | write amplification, synced 64×93 B batches | **1.7×** | 127× |
+  | durable blocks/s · block p50/p99 | **764 · 1.31/1.97 ms** | 292 · 3.83/4.96 ms |
+  | synced batch commit p50 | **0.18 ms** | 4.1 ms |
+  | point read p50 | 0.90 µs | **0.48 µs** |
+  | reopen | 248 ms | **4 ms** |
+  | on-disk size | 9.6 MB | 16.8 MB (geometry preallocation) |
+
+- **Decision:** RocksDB for the node.
+  - **Primary reason (not a timing claim):** MDBX's copy-on-write B-tree rewrites a page path and meta page on every durable commit, which comes to 32× the bytes written per block at our one-commit-per-block cadence. That costs SSD endurance and cloud IOPS/throughput budget, which matters to the cost guardrails.
+  - **Supporting (ci timings, not publishable):** higher durable throughput and lower commit latency.
+  - **What MDBX does better:** faster point reads and near-instant reopen. Neither is the bottleneck: reads are in the µs range, and reopen happens once per start.
+- **Dev-laptop note:** WSL2 acknowledges fsync in ~50 µs, so laptop durability timings are meaningless. The laptop's per-block numbers before the prune-cursor fix exposed a RocksDB tombstone-rescan problem in pruning (fixed: storage.md §3).
+- **Revisit:** re-measure on `bench-*` with ≥5 repetitions (BENCHMARK_PLAN.md), plus a batching/group-commit variant, before publishing any storage numbers. MDBX stays compiled and tested in CI, so switching back is cheap if the bench machine disagrees.
 
 ## ADR-0020: Crash testing by deterministic simulation  *(accepted, Phase 1)*
 - **Options:** (a) the `fail` crate's failpoints with panics; (b) killing real processes; (c) a deterministic simulated FS/KV with a crash clock.
