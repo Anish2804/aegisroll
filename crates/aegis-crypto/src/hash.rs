@@ -93,6 +93,16 @@ mod tests {
     }
 
     #[test]
+    fn cross_language_vector_matches_solidity() {
+        // Same vector is asserted in contracts/test/unit/AegisHash.t.sol (and was produced
+        // independently with Foundry's `cast keccak`). If this changes, L1 and L2 disagree.
+        assert_eq!(
+            domain_hash(TAG_A, b"payload"),
+            hex!("665c7b1d7647a13eb3b19290be2c7b81409c1de7fe99272176e95d5612ad17de")
+        );
+    }
+
+    #[test]
     #[should_panic(expected = "AEGIS/v")]
     fn rejects_unprefixed_tags() {
         let _ = DomainTag::new("not-a-tag");

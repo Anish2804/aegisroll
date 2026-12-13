@@ -1,0 +1,35 @@
+name: e2e
+# Phase 0: the lite stack comes up healthy from a fresh clone (the `make up` gate).
+# Scenario suites (deposit -> withdraw, derivation, tamper, chaos) are added in their phases.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["docker-compose.yml", "Makefile", "scripts/**", ".github/workflows/e2e.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lite-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: make up (lite profile)
+        env:
+          AEGIS_MEM_GUARD: "off"
+        run: make up
+      - name: Anvil answers with chain id 31337
+        run: |
+          out=$(curl -sf -X POST -H 'content-type: application/json' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' http://127.0.0.1:28545)
+          echo "$out"
+          test "$(echo "$out" | jq -r .result)" = "0x7a69"
+      - name: Postgres accepts connections
+        run: docker exec aegisroll-postgres pg_isready -U aegis -d aegis
+      - name: Logs on failure
+        if: failure()
+        run: docker compose --profile lite logs
+      - name: make down
+        if: always()
+        run: make down

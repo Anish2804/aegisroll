@@ -1,0 +1,35 @@
+name: contracts-ci
+on:
+  push:
+    branches: [main]
+    paths: ["contracts/**", ".gitmodules", ".github/workflows/contracts-ci.yml"]
+  pull_request:
+    paths: ["contracts/**", ".gitmodules", ".github/workflows/contracts-ci.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  forge:
+    name: "fmt · build · test (ci profile, full-depth fuzz+invariants) · gas"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: contracts
+    env:
+      FOUNDRY_PROFILE: ci
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+      - run: forge --version
+      - run: forge fmt --check
+      - run: forge build --sizes
+      - run: forge test -vvv
+      - name: Gas report
+        run: forge test --gas-report | tee gas-report.txt

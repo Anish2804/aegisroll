@@ -1,0 +1,54 @@
+# AegisRoll local stack. Profiles (ADR-0008):
+#   lite (default; `make up`): what the current phase needs -> Anvil (L1) + Postgres
+#   full: added phase by phase (node, sequencer, prover, api, observability)
+# Unique project/container names and 127.0.0.1-only ports so this never clashes with other
+# projects on the same machine. Memory limits keep the stack friendly to an 8 GB laptop.
+name: aegisroll
+
+services:
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.10.1
+    container_name: aegisroll-anvil
+    profiles: ["lite", "full"]
+    entrypoint: ["anvil"]
+    command:
+      - --host=0.0.0.0
+      - --port=8545
+      - --chain-id=31337
+      - --block-time=${ANVIL_BLOCK_TIME:-1}
+      - --accounts=10
+    ports:
+      - "127.0.0.1:${ANVIL_PORT:-28545}:8545"
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8545"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    mem_limit: 512m
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: aegisroll-postgres
+    profiles: ["lite", "full"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aegis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aegis-local-dev-only}
+      POSTGRES_DB: ${POSTGRES_DB:-aegis}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-25432}:5432"
+    volumes:
+      # Postgres 18 images keep PGDATA under /var/lib/postgresql/<major>/docker
+      - aegisroll-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aegis} -d ${POSTGRES_DB:-aegis}"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    mem_limit: 512m
+    shm_size: 128m
+    restart: unless-stopped
+
+volumes:
+  aegisroll-pgdata:
+    name: aegisroll-pgdata

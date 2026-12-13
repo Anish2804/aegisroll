@@ -1,0 +1,28 @@
+name: web-ci
+# The console (apps/web) is built in Phase 11. Until apps/web/package.json exists this job
+# only reports that there is nothing to check; it never claims a passing web build.
+on:
+  push:
+    branches: [main]
+    paths: ["apps/web/**", ".github/workflows/web-ci.yml"]
+  pull_request:
+    paths: ["apps/web/**", ".github/workflows/web-ci.yml"]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - id: present
+        run: |
+          if [ -f apps/web/package.json ]; then echo "app=true" >> "$GITHUB_OUTPUT"; else
+            echo "app=false" >> "$GITHUB_OUTPUT"; echo "::notice::apps/web not created yet (Phase 11); nothing to build"; fi
+      - if: steps.present.outputs.app == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - if: steps.present.outputs.app == 'true'
+        working-directory: apps/web
+        run: npm ci && npm run lint && npm run typecheck && npm test && npm run build
