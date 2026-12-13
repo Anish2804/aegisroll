@@ -10,6 +10,10 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+defaults:
+  run:
+    # explicit bash => `bash --noprofile --norc -eo pipefail`: a failing command piped into tee fails the step
+    shell: bash
 jobs:
   forge:
     name: "fmt · build · test (ci profile, full-depth fuzz+invariants) · gas"

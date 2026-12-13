@@ -9,6 +9,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    # explicit bash => `bash --noprofile --norc -eo pipefail`: a failing command piped into tee fails the step
+    shell: bash
 jobs:
   lite-stack:
     runs-on: ubuntu-latest

@@ -22,7 +22,7 @@
 **What works today:**
 - `make up` starts the local L1 (Anvil) and Postgres.
 - A real SP1 RISC-V guest runs; it reuses the project's own `aegis-crypto` with SP1's Keccak precompile patch.
-- Real proofs are generated in CI and verified with SP1's verifier, with tamper checks.
+- The proof generate/verify harness (with tamper checks) is built. Generating a real proof needs a ≥16 GB machine; none is available in the free tier (measured), so it waits on a decision.
 - Rust and Solidity agree on the protocol's domain-separated hash (a shared test vector).
 
 Everything else is **planned**; the full checklist is in [docs/PLAN.md](docs/PLAN.md).

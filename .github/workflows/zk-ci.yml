@@ -15,6 +15,10 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   SP1_VERSION: v6.10.0
+defaults:
+  run:
+    # explicit bash => `bash --noprofile --norc -eo pipefail`: a failing command piped into tee fails the step
+    shell: bash
 jobs:
   execute:
     name: build guest + host, execute hello (cycle count)

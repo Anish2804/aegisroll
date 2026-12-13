@@ -12,15 +12,22 @@ on:
       n:
         description: "Fibonacci input"
         default: "1000"
+      runner:
+        description: "Runner label. The free ubuntu-latest (2 vCPU / 7.7 GiB) is too small (measured); needs >= 16 GB"
+        default: "ubuntu-latest"
 permissions:
   contents: read
 env:
   CARGO_TERM_COLOR: always
   SP1_VERSION: v6.10.0
+defaults:
+  run:
+    # explicit bash => `bash --noprofile --norc -eo pipefail`: a failing command piped into tee fails the step
+    shell: bash
 jobs:
   prove:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'zk-prove'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7

@@ -102,7 +102,8 @@ submit → preconf → L2 block → posted → proven → finalized: ⏳
 | SP1 hello execute (n=1000): cycles | 17,304 | `make sp1-execute` |
 | SP1 hello execute: guest output == host reference | true | same |
 | SP1 execute peak RSS: LightProver vs CpuProver | 43 MiB vs ≈3.6 GiB | `make sp1-execute`; `hello prove` (ENVIRONMENT.md) |
-| SP1 hello core proof generated (GitHub runner) + verified locally (light prover) + tamper rejected | pending CI run | `zk-prove` workflow, `make sp1-verify` |
+| SP1 hello execute on CI runner: cycles (determinism check vs laptop) | 17,304 (identical) | zk-ci run 49088250075 |
+| SP1 hello core proof generation | ❌ not achieved: does not fit in 4.8 GiB (laptop) or 7.7 GiB (free GitHub runner); needs ≥16 GB (ADR-0006) | `zk-prove` run 49089992749 |
 | `make up` (lite) time incl. image pulls / stack RSS | 38 s / ≈50 MiB | `time make up`, `docker stats` |
 | Cross-language domain-hash vector (Rust == Solidity) | match | `cargo test -p aegis-crypto`, `forge test` |
 

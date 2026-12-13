@@ -7,6 +7,10 @@ on:
   pull_request:
 permissions:
   contents: read
+defaults:
+  run:
+    # explicit bash => `bash --noprofile --norc -eo pipefail`: a failing command piped into tee fails the step
+    shell: bash
 jobs:
   lint:
     runs-on: ubuntu-latest

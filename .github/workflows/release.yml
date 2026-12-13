@@ -5,6 +5,10 @@ on:
     tags: ["mvp-*", "v*"]
 permissions:
   contents: write
+defaults:
+  run:
+    # explicit bash => `bash --noprofile --norc -eo pipefail`: a failing command piped into tee fails the step
+    shell: bash
 jobs:
   release:
     runs-on: ubuntu-latest

@@ -23,7 +23,7 @@ Constraint (from the brief, section 12): this changes **how and where** things r
 | Coverage, mutation testing, Slither/Aderyn, clippy, cargo-deny/audit, Trivy, gitleaks | partial | ✅ | |
 | Gas snapshots | ✅ | ✅ (regression check) | |
 | SP1 execute-only (cycle counts) | ✅ | ✅ | |
-| SP1 core/compressed STARK proofs | ❌ (prover construction alone ≈3.6 GiB; measured) | ✅ `zk-prove` workflow (on demand) | ✅ |
+| SP1 core/compressed STARK proofs | ❌ (prover construction alone ≈3.6 GiB; measured) | ❌ on free 7.7 GiB runners (measured); `zk-prove` accepts a larger runner label | ✅ (≥16 GB) |
 | SP1 proof **verification** (light prover) | ✅ | ✅ | ✅ |
 | SP1 Groth16/PLONK wrap (≈14 GB / ≈60 GB RAM per SP1 docs) | ❌ | ❌ | ✅ or Succinct Prover Network (ADR-0006) |
 | State-tree / Block-STM differential tests (≥1M cases) | smoke sizes | ✅ (nightly) | |
@@ -51,4 +51,5 @@ Anvil 28545 · Postgres 25432 · API 28080 · web 23000 · Prometheus 29090 · G
 | 2026-12-13 | SP1 `CpuProver` construction alone (`hello prove`) | ≈3.6 GiB (3,759,288 KiB) | ≈40 s; SP1 warns "memory usage is high" |
 | 2026-12-13 | SP1 core proof attempt (low-memory worker profile) | killed by watchdog at MemAvailable 441 MiB | `scripts/run-guarded.sh 500 …`; did not fit, so proving moved to CI (ADR-0006) |
 | 2026-12-13 | SP1 execute via `LightProver` (`make sp1-execute`) | 43 MiB | vs ≈3.6 GiB through `CpuProver` |
+| 2026-12-13 | SP1 core proof on GitHub runner (2 vCPU / 7.7 GiB), low-memory profile | system used 7.2 GiB after 2.5 min; killed at 246 MiB available | run 49089992749; proof generation needs a ≥16 GB machine |
 | 2026-12-13 | `make up` lite stack (Anvil + Postgres) | ≈50 MiB total | 38 s including first image pulls |
