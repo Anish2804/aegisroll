@@ -20,6 +20,7 @@ Status: draft. Normative sections become binding when the implementing phase sta
 | `AEGIS/v1/state-node` | state-tree internal nodes |
 | `AEGIS/v1/tx-root` | binary Merkle tree over tx hashes |
 | `AEGIS/v1/withdrawal` | withdrawal leaf hashing |
+| `AEGIS/v1/withdrawal-node` | withdrawals-tree internal nodes (ADR-0023) |
 | `AEGIS/v1/l1-queue` | L1 message queue hash chain |
 | `AEGIS/v1/block` | L2 block header hash |
 | `AEGIS/v1/batch` | batch header hash |
@@ -44,4 +45,4 @@ Rationale: wallets enforce that the domain `chainId` matches the connected chain
 Only L1-accepted batches define the canonical chain. Soft blocks may be reorged until posted. Posted-but-unproven batches can't be finalized. Each stage's guarantee is spelled out in `preconf.md` and in the UI copy.
 
 ## 6. Specs index
-`tx-format.md` · `stf.md` · `state-tree.md` · `storage.md` · `batch-format.md` · `public-values.md` · `preconf.md` · `p2p.md`
+`tx-format.md` · `stf.md` · `state-tree.md` · `storage.md` · `batch-format.md` · `public-values.md` · `l1-contracts.md` · `preconf.md` · `p2p.md`

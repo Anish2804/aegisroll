@@ -25,7 +25,19 @@ This document is updated as each component lands; every privileged power must be
 ## Privileged functions (filled as contracts are written; Phase 2+)
 | Contract | Function | Who | Delay | Effect |
 |---|---|---|---|---|
-| *(none yet)* | | | | |
+| RollupCore | `setVerifier`, `setProgramVKey` | timelock (council proposes) | timelock min delay | changes which proofs are accepted. **The most powerful function**: a malicious verifier/vkey could prove any root. Bounded only by the delay, which is visible on-chain |
+| RollupCore | `setSequencer` | timelock | min delay | allows/removes batch submitters (censorship/liveness; forced inclusion arrives in Phase 6) |
+| RollupCore | `setFinalizationDelay` | timelock | min delay | 0–7 days |
+| RollupCore | `revertBatches(to)` | timelock | min delay | drops **unfinalized** batches (submitted or proven) above `to`; finalized batches are immutable |
+| RollupCore, L1Vault | `setGuardian`, `transferOwnership` (2-step) | timelock | min delay | replaces the guardian / owner |
+| RollupCore | `setFinalizationPaused` | guardian (council) | **none** | stops new batches from finalizing (withdrawals of already finalized batches stay claimable) |
+| L1Vault | `setDepositsPaused` | guardian (council) | **none** | stops new deposits; forced txs and claims are unaffected |
+| TimelockController | `schedule` / `execute` / `cancel`, `updateDelay` (only via itself) | council | min delay | no admin role: the timelock administers itself |
+| L1Inbox | — | nobody | — | no privileged functions |
+
+**Not possible for anyone:** moving vault funds outside a proven, finalized withdrawal; claiming twice; pausing claims of finalized batches; pausing forced txs; upgrading code (no proxies, ADR-0021).
+
+**Current gaps (testnet, Phase 2):** the sequencer can stop posting and nothing forces it (forced inclusion and the escape hatch come in Phase 6). Proofs are produced by the **TEST-ONLY fake verifier on local Anvil only**: there is no deployment with real proofs until Phase 4. Local delays are timelock 2 days and finalization 1 hour; the testnet exit-window values are specified in Phase 6.
 
 ## Known limitations (testnet)
 - Calldata DA (blob DA is a stretch goal).

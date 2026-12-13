@@ -140,6 +140,35 @@ All three types share a 50-byte header and a 40-byte payload, so the decoder nee
 
 ---
 
+## ADR-0021: L1 governance = non-upgradeable contracts, timelock owner, council guardian with pause-only powers  *(accepted, Phase 2)*
+- **Context:** the brief asks for a timelock + council skeleton, and the trust model promises an upgrade delay longer than the exit window. Proxies add an "upgrade anything" power and storage-layout risk.
+- **Decision:**
+  - **No proxies.** The privileged powers are explicit functions: verifier and vkey rotation, sequencer allowlist, finalization delay (≤ 7 days), guardian replacement, and reverting *unfinalized* batches.
+  - **Owner of RollupCore and L1Vault:** an OZ `TimelockController` with no admin, so it administers itself (council proposes, executes and cancels). Ownership moves are two-step (`Ownable2Step`).
+  - **Guardian (council), instant powers:** pause deposits and pause finalization, nothing else. It can't touch claims of already finalized batches, forced txs, or any funds.
+  - **L1Inbox** has no owner at all.
+- **Why the finalization delay exists despite validity proofs:** it's the window in which the guardian can stop a root accepted through a soundness bug (verifier, guest or STF) from becoming claimable, and the timelock can then `revertBatches`. This is a Stage 0 safety net (TRUST_MODEL.md).
+- **Trade-offs:** a bug fix means redeploying and migrating instead of upgrading (acceptable on testnet). The council's pause is a liveness power over new withdrawals, listed in TRUST_MODEL.md. The exit window is fully specified only with forced inclusion and the escape hatch (Phase 6); until then the local delays are `timelock 2 days > finalization 1 hour`, asserted in tests.
+
+## ADR-0022: Calldata DA is enforced with a top-level-call check; batch commitments bind the queue end at submission  *(accepted, Phase 2)*
+- **Calldata DA:** `submitBatch` hashes `batchData` from calldata and requires `msg.sender == tx.origin`. A contract caller could pass bytes built in memory that never appear in any transaction input, so no one could reconstruct the batch. The `tx.origin` check is not authorization: the sequencer allowlist is. EIP-7702 delegated EOAs still satisfy it, because the call is still top level.
+- **Header binds `l1QueueIndexEnd` at submission** (added to the draft header). The queue range a batch consumes is fixed when its data is published, not when it's proven. That lets Phase 6 enforce the forced-inclusion deadline at submission, against the sequencer's own action rather than against proving latency. public-values.md rule 4 is updated to match.
+- **Proof acceptance** checks every public value against the stored commitments, and changing any single field reverts with the field's name (tested for all 15 bound fields). Public values must be exactly 512 bytes: `abi.decode` alone accepts trailing bytes.
+
+## ADR-0023: Withdrawals tree and `txRoot` = padded binary Merkle tree with separate leaf and node tags  *(accepted, Phase 2)*
+- Leaves are padded with `EMPTY` to a power of two; an internal node is `domainHash(nodeTag, l ‖ r)`. Withdrawal leaves use `AEGIS/v1/withdrawal` and nodes `AEGIS/v1/withdrawal-node`. The `txRoot` nodes use `AEGIS/v1/tx-root`, with tx hashes as leaves.
+- The verifier requires `index < 2^len(proof)`, so a proof of a different length can't reuse an index. A shorter path to an *internal node* is structurally valid (a test demonstrates it), so **leaf/node tag separation is load-bearing**: a forged claim would need a preimage of a node hash under the leaf tag.
+- **Considered:** an OZ `MerkleProof`-style sorted-pair tree. It was rejected because sorting hides positions and we need `(batch, index)` uniqueness for the claim bitmap; it would also need its own Rust mirror anyway.
+- Shared Rust implementation: `aegis_types::merkle`; Solidity: `MerkleTree.sol`. Vectors are cross-checked (ADR-0025).
+
+## ADR-0024: Test verifier policy  *(accepted, Phase 2)*
+- The only non-SP1 verifier is `test/mocks/TestOnlyFakeVerifier`, which lives under `test/`, not `src/`. It accepts only `proof == 0xfa4efa4e ‖ keccak256(abi.encode(vkey, publicValues))`, which anyone can compute. Unlike accept-all, it still catches wiring bugs (wrong bytes, wrong vkey). Its constructor reverts on every chain except 31337, as do `TestOnlyToken` and `LocalDeployment`. So it cannot reach Sepolia even by mistake.
+- Every output that uses it is labelled "fake proof" (scripts, tests, README). Real proofs, and the pinned SP1 verifier, arrive in Phase 4 (ADR-0007).
+
+## ADR-0025: Cross-language fixtures are generated from Rust and checked for staleness  *(accepted, Phase 2)*
+- `crates/aegis-fixtures` writes `contracts/test/fixtures/{vectors,flow}.json`. Its Rust test fails if the committed files differ from what the code generates today, and the Solidity tests fail if Solidity disagrees with them. Covered: L1 message encodings and the queue chain (edge amounts, forced txs of 0/1/155/1024 bytes), withdrawal leaves/roots/proofs (1, 2, 3, 5 and 8 leaves), and batch hashes.
+- `flow.json` is one L2 block **executed by `aegis-stf`**: 2 deposits, a forced transfer, 2 withdrawals. The deployment addresses are computed by the generator (CREATE from Anvil account 0) and checked against `cast compute-address`. The Anvil e2e and the Foundry flow test both reproduce its queue hash, batch hash and data commitment on-chain.
+
 ## Assumptions (unverified; each must be confirmed or replaced before the phase that depends on it)
 | # | Assumption | Verify in |
 |---|---|---|
