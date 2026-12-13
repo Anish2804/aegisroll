@@ -11,6 +11,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Real-engine tests and benchmarks (ADR-0019).
+rocksdb = ["aegis-storage/rocksdb"]
+mdbx = ["aegis-storage/mdbx"]
+
 [dependencies]
 aegis-crypto = { workspace = true, features = ["std"] }
 aegis-types = { workspace = true, features = ["std"] }
@@ -20,3 +25,7 @@ aegis-storage = { workspace = true }
 
 [dev-dependencies]
 aegis-types = { workspace = true, features = ["std", "signing"] }
+
+[[example]]
+name = "engine_bench"
+required-features = ["rocksdb", "mdbx"]

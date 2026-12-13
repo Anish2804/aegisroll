@@ -104,11 +104,25 @@ pub fn stage_version(wb: &mut WriteBatch, version: u64, batch: &UpdateBatch) {
     );
 }
 
-/// Deletes everything only needed by versions `< oldest`. Idempotent; processes at most
-/// `limit` stale entries per call and returns how many it handled.
+/// Meta key of the prune cursor `P`: every stale entry with version `< P` has been processed
+/// and every root `< P` deleted. Stale entries are only ever written for the current (newest)
+/// version, so nothing below `P` can appear later.
+pub const PRUNE_CURSOR: &[u8] = b"pruned";
+
+/// Deletes everything only needed by versions `< oldest`. Idempotent and resumable; processes at
+/// most `limit` stale entries per call and returns how many it handled. Scans start at the
+/// persisted cursor, so LSM tombstones left by earlier prunes are never re-scanned.
 pub fn prune<K: Kv>(kv: &K, oldest: u64, limit: usize) -> io::Result<usize> {
+    let cursor = match kv.get(Cf::Meta, PRUNE_CURSOR)? {
+        None => 0,
+        Some(b) => u64::from_be_bytes(b.as_slice().try_into().map_err(io::Error::other)?),
+    };
+    if cursor > oldest {
+        return Ok(0);
+    }
+    let start = stale_key(cursor, &[0u8; 32]);
     let end = stale_key(oldest.saturating_add(1), &[0u8; 32]);
-    let entries = kv.range(Cf::Stale, &[], &end, limit)?;
+    let entries = kv.range(Cf::Stale, &start, &end, limit)?;
     let mut wb = WriteBatch::default();
     for (k, _) in &entries {
         let (vb, hb) = k.split_at(8);
@@ -122,13 +136,24 @@ pub fn prune<K: Kv>(kv: &K, oldest: u64, limit: usize) -> io::Result<usize> {
         }
         wb.delete(Cf::Stale, k.clone());
     }
-    for (k, _) in kv.range(Cf::Roots, &[], &oldest.to_be_bytes(), usize::MAX)? {
-        wb.delete(Cf::Roots, k);
-    }
     let n = entries.len();
-    if !wb.ops.is_empty() {
-        kv.write(wb)?;
+    if n < limit {
+        // Everything up to `oldest` is handled: drop old roots and advance the cursor.
+        for (k, _) in kv.range(
+            Cf::Roots,
+            &cursor.to_be_bytes(),
+            &oldest.to_be_bytes(),
+            usize::MAX,
+        )? {
+            wb.delete(Cf::Roots, k);
+        }
+        wb.put(
+            Cf::Meta,
+            PRUNE_CURSOR.to_vec(),
+            oldest.to_be_bytes().to_vec(),
+        );
     }
+    kv.write(wb)?;
     Ok(n)
 }
 
