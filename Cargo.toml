@@ -39,11 +39,14 @@ unimplemented = "warn"
 [workspace.dependencies]
 # Internal crates are added here as soon as another crate depends on them
 # (cargo warns on unused workspace dependencies).
+aegis-crypto = { path = "crates/aegis-crypto", default-features = false }
 
 # Crypto. Versions are chosen to match the SP1 6.10.0 patched crates so that the
 # zkVM guest gets precompile acceleration (ADR-0005). Do not bump without checking
 # https://docs.succinct.xyz/docs/sp1/writing-programs/patched-crates
 tiny-keccak = { version = "=2.0.2", default-features = false, features = ["keccak"] }
+# secp256k1: 0.13.4 is the version SP1 6.10 patches (patch-k256-13.4-sp1-6.10.0); not 0.14.
+k256 = { version = "=0.13.4", default-features = false, features = ["ecdsa"] }
 
 # Testing
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }

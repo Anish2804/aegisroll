@@ -13,10 +13,11 @@ workspace = true
 
 [features]
 default = ["std"]
-std = []
+std = ["k256/std"]
 
 [dependencies]
 tiny-keccak = { workspace = true }
+k256 = { workspace = true }
 
 [dev-dependencies]
 hex-literal = { workspace = true }

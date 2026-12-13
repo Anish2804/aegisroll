@@ -73,6 +73,14 @@ A remote KMS sign takes tens of milliseconds, which conflicts with the p50 < 50 
 ## ADR-0013: Preconfirmation contents and ordering  *(proposed, Phase 6)*
 A preconf commits to `(txHash, slot, l2BlockNumber, txIndex, chainId)`. The batch number is unknown at preconf time; the block-to-batch mapping is bound later by the posted batch header. Instant positional preconfs imply first-come-first-served order within a slot (fee priority governs admission, not reordering). Slashable on L1: equivocation, and a broken positional promise against a posted batch's tx root. Not slashable: lateness, liveness failures, censorship (handled by rotation, reputation, forced inclusion and the escape hatch).
 
+## ADR-0014: Own primitive types and codec instead of alloy-primitives in protocol crates  *(accepted, Phase 1)*
+- **Decision:** `aegis-types`/`aegis-crypto` use plain `[u8; 20]`/`[u8; 32]` and a hand-written strict fixed-layout codec (`codec::Reader`/`Writer`). EIP-712 hashing is implemented directly (≈60 lines) and checked against Foundry.
+- **Why:** smaller guest binary and fewer cycles, full control of canonical encoding and rejection rules, and no dependency churn inside the zkVM. alloy is used on the host side only (L1 bindings, Phase 2+).
+- **Trade-off:** we own correctness of the codec, mitigated by property tests (round-trip, tamper, decoder-never-panics) and cross-implementation vectors (Foundry).
+
+## ADR-0015: Every user tx is a fixed 155 bytes  *(accepted, Phase 1)*
+All three types share a 50-byte header and a 40-byte payload, so the decoder needs no length prefixes, rejects any other length, and batch sizing is exact. A future type with a different layout requires a new `version`.
+
 ---
 
 ## Assumptions (unverified; each must be confirmed or replaced before the phase that depends on it)
@@ -82,4 +90,5 @@ A preconf commits to `(txHash, slot, l2BlockNumber, txIndex, chainId)`. The batc
 | A2 | Sepolia `prevrandao` is an acceptable (biasable, documented) leader-schedule seed | Phase 6 |
 | A3 | Chaos Mesh NetworkChaos works on kind under this WSL2 kernel (`CONFIG_NET_SCH_NETEM=m` present) | Phase 10 |
 | A4 | The reported freeze of a v5 Groth16 gateway route (third-party PR, not official) | Phase 4 |
-| A5 | GitHub-hosted runner sizes and free-minute limits for private repos | Phase 0 CI setup |
+| A5 | GitHub-hosted runner sizes and free-minute limits for private repos | measured in Phase 0: 2 vCPU / 7.7 GiB / 3 GiB swap |
+| A6 | SP1's k256 patch pulls `ecdsa` from tag `sp1-skip-verify-on-recovery`; recovery inside the guest must still be cryptographically constrained (no unchecked hint). Must read the patch source and add a negative test (a forged signature fails inside the guest) | Phase 4 (soundness suite) |
