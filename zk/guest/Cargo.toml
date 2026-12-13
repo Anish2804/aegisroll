@@ -1,0 +1,16 @@
+[package]
+name = "aegis-guest"
+description = "SP1 RISC-V guest programs. Phase 0: `hello` toolchain smoke test. Phase 4: the batch STF guest."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "aegis-hello"
+path = "src/bin/hello.rs"
+
+[dependencies]
+aegis-zk-common = { workspace = true }
+alloy-sol-types = { workspace = true }
+sp1-zkvm = { workspace = true }

@@ -1,0 +1,18 @@
+[package]
+name = "aegis-cli"
+description = "Operator and user CLI (`aegis`), including `aegis verify-from-l1`."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "aegis"
+path = "src/main.rs"
+
+[dependencies]

@@ -1,0 +1,23 @@
+[package]
+name = "aegis-crypto"
+description = "Hashing with domain separation, signatures and Merkle utilities; no_std, SP1-precompile compatible."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
+tiny-keccak = { workspace = true }
+
+[dev-dependencies]
+hex-literal = { workspace = true }
+proptest = { workspace = true }

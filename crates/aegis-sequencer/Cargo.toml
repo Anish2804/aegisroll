@@ -1,0 +1,14 @@
+[package]
+name = "aegis-sequencer"
+description = "Sequencer: leader schedule, slot timers, block production, preconfirmations with a persisted signing guard, batch builder and L1 poster."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

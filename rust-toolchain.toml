@@ -1,0 +1,8 @@
+# Host toolchain for the node stack. The SP1 guest (zk/guest) is built with
+# Succinct's own `succinct` toolchain via `cargo prove` / sp1-build (see ADR-0003).
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
+# Bare-metal RISC-V target used in CI to prove the no_std crates stay no_std.
+targets = ["riscv64imac-unknown-none-elf"]

@@ -1,0 +1,139 @@
+/*
+ * AegisRoll design tokens (source of truth; copied into apps/web in Phase 11 and mapped
+ * into Tailwind v4 @theme). Contrast ratios are computed by scripts/check-contrast.py and
+ * recorded in DESIGN_SYSTEM.md. Never hand-edit a color without re-running the check.
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Neutrals: cool graphite, low chroma */
+  --bg: #0b0e13;
+  --surface-1: #11151c;
+  --surface-2: #171c25;
+  --surface-3: #1f2531;
+  --border: #2a3140;
+  --border-strong: #3a4354; /* decorative separators (exempt from 1.4.11) */
+  --border-input: #737d8f; /* form-control boundaries: must be >= 3:1 */
+  --text: #e6e9ef;
+  --text-muted: #a3acbb;
+  --text-subtle: #8892a3;
+  --focus-ring: #7cc4fa;
+
+  /* Brand accent (one, used sparingly: primary action, focus, links) */
+  --accent: #7cc4fa;
+  --accent-contrast: #06121c;
+
+  /* Lifecycle states (Okabe-Ito-derived, colorblind-safe; always paired with an icon + label) */
+  --state-submitted: #a3acbb;
+  --state-preconfirmed: #56b4e9;
+  --state-soft: #8fb3ff;
+  --state-posted: #e69f00;
+  --state-proven: #d98cbf;
+  --state-finalized: #2fc79b;
+  --state-reorged: #f0e442;
+  --state-slashed: #ff7a45;
+
+  /* SLO health */
+  --health-ok: var(--state-finalized);
+  --health-warn: var(--state-posted);
+  --health-crit: var(--state-slashed);
+
+  /* Data badges (every number is labelled with its source) */
+  --badge-live: #2fc79b;
+  --badge-local: #8fb3ff;
+  --badge-simulated: #d98cbf;
+  --badge-replay: #e69f00;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f7f8fa;
+  --surface-1: #ffffff;
+  --surface-2: #f1f3f6;
+  --surface-3: #e7eaf0;
+  --border: #d5dae3;
+  --border-strong: #b7bfcc; /* decorative separators (exempt from 1.4.11) */
+  --border-input: #7a8394; /* form-control boundaries: must be >= 3:1 */
+  --text: #11151c;
+  --text-muted: #4a5466;
+  --text-subtle: #5d6778;
+  --focus-ring: #0a5fb4;
+
+  --accent: #0a5fb4;
+  --accent-contrast: #ffffff;
+
+  --state-submitted: #4a5466;
+  --state-preconfirmed: #08638f;
+  --state-soft: #3355c8;
+  --state-posted: #8a5200;
+  --state-proven: #9c3f7f;
+  --state-finalized: #006d50;
+  --state-reorged: #685c00;
+  --state-slashed: #b8400c;
+
+  --health-ok: var(--state-finalized);
+  --health-warn: var(--state-posted);
+  --health-crit: var(--state-slashed);
+
+  --badge-live: #006d50;
+  --badge-local: #3355c8;
+  --badge-simulated: #9c3f7f;
+  --badge-replay: #8a5200;
+}
+
+:root {
+  /* Typography: self-hosted, subset, font-display: swap */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+  --font-numeric: tabular-nums slashed-zero;
+
+  /* Type scale (1.200 minor third, 14px base for dense data UI) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.75rem;
+
+  /* Spacing (4px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  /* Elevation: borders first, shadows only for overlays */
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.25);
+
+  /* Motion: transform/opacity only; disabled under prefers-reduced-motion */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 250ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layout */
+  --touch-target: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}
