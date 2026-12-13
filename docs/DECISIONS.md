@@ -97,7 +97,7 @@ All three types share a 50-byte header and a 40-byte payload, so the decoder nee
   - The update code is small enough to share between node and guest.
   - (c) shortens paths but needs 15 siblings per level in proofs; (b) needs a second structure for exclusion.
 - **Consequences:**
-  - Path length is ~log₂(n) for Keccak-derived keys and up to 256 under adversarial prefix grinding. Grinding costs 2^d hashes per extra depth d, and work is bounded per tx by gas metering (Phase 3).
+  - Path length is ~log₂(n) for Keccak-derived keys and up to 256 under adversarial prefix grinding. Grinding costs 2^d hashes per extra depth d. Every tx type touches a fixed, small key set (≤ 8 leaves), so per-tx work is bounded by 8 × 256 node hashes even in that worst case.
   - Multiproofs expand off-path siblings one level (64 vs 32 bytes) so deletions need no trusted hints. The measured size trade-off goes in BENCHMARKS when the guest consumes proofs (Phase 4).
   - Content addressing makes multi-version pruning need version-aware bookkeeping (Phase 1 step 4).
 
