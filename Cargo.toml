@@ -40,6 +40,8 @@ unimplemented = "warn"
 # Internal crates are added here as soon as another crate depends on them
 # (cargo warns on unused workspace dependencies).
 aegis-crypto = { path = "crates/aegis-crypto", default-features = false }
+aegis-types = { path = "crates/aegis-types", default-features = false }
+aegis-state = { path = "crates/aegis-state", default-features = false }
 
 # Crypto. Versions are chosen to match the SP1 6.10.0 patched crates so that the
 # zkVM guest gets precompile acceleration (ADR-0005). Do not bump without checking

@@ -39,14 +39,10 @@ Withdraw(uint64 nonce,uint128 maxFee,uint128 priorityFee,uint64 deadline,address
 The sender is the address recovered from the signature; there is no `from` field. Verified against Foundry (`cast wallet sign --data`) with byte-identical RFC 6979 signatures (test `eip712_signatures_match_foundry`). Signature checks run in the node **and inside the zkVM guest**.
 
 ## 4. Fees
-`fee = min(maxFeePerTx, baseFee + priorityFee)`, paid in ETH (asset 0). `baseFee` is a per-block header parameter (an adjustment rule is defined in Phase 3). The base fee is burned (credited to an unspendable sink leaf, keeping L2 liabilities accountable for the vault solvency invariant); the priority fee goes to the block's leader.
+`fee = min(maxFee, baseFee + priorityFee)` (saturating add), paid in ETH (asset 0). `baseFee` is a per-block header parameter (adjustment rule in Phase 3). The base fee is burned into the `FEE_SINK` global (unspendable, which keeps L2 liabilities accountable for the vault solvency invariant). The rest (`fee − baseFee`) goes to the block's leader.
 
-## 5. Validity and failure rule (deterministic)
-1. **Batch-invalid** (the guest panics, so no proof can exist and the sequencer is at fault): undecodable/non-canonical bytes, bad or high-s signature, a nonce ≠ the account nonce, the fee not payable, the deadline passed at block timestamp, or block/batch structural errors.
-2. **Included-but-failed** (nonce incremented, fee charged, no other effect, receipt status = failure code): insufficient balance for the amount, swap `minAmountOut` not met, arithmetic overflow in the amount, unknown asset/pool.
-3. **L1-queue messages are never batch-invalid**, because the sequencer cannot refuse them. A `ForcedTx` that fails rule 1 checks is consumed with a failure receipt and **no** state change or fee. A `Deposit` to an unknown asset is consumed and credited to a refundable-on-L1 record (refund path specified in Phase 2).
-
-Failure codes: `u16`, enumerated in Phase 1 and shared by the node, guest and UI.
+## 5. Validity and failure rules
+Normative in [`stf.md`](stf.md) §2–§4: admission rejects (batch-invalid for sequenced txs), included-but-failed statuses 1–7, forced-tx statuses 16–20, and deposit refunds 32–33 via the withdrawals tree.
 
 ## 6. Mempool limits (spam resistance; parameters in Phase 3)
 Max tx size, per-account pending cap, a nonce window, a minimum priority fee, and replacement only with a ≥10% fee bump.

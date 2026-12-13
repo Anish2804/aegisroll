@@ -101,6 +101,13 @@ All three types share a 50-byte header and a 40-byte payload, so the decoder nee
   - Multiproofs expand off-path siblings one level (64 vs 32 bytes) so deletions need no trusted hints. The measured size trade-off goes in BENCHMARKS when the guest consumes proofs (Phase 4).
   - Content addressing makes multi-version pruning need version-aware bookkeeping (Phase 1 step 4).
 
+## ADR-0018: STF economics and L1-message semantics  *(accepted, Phase 1)*
+- **Flat per-tx fee** (`min(maxFee, baseFee + tip)`) instead of gas. Every tx type has a fixed, small cost (≤ 10 leaves, ADR-0017), so metering would add complexity without bounding anything new. The base fee is burned to a sink leaf so the vault solvency invariant can count it.
+- **Swap fee 30 bps on input, rounding toward the pool**, so `k` never decreases (property-tested). Pools exist from genesis in Phase 1; liquidity add/remove is out of scope until a phase needs it.
+- **Deposit failures refund through the withdrawals tree** to the L1 sender (not a separate L1 refund mechanism). One claim path on L1, already proven by the batch proof.
+- **Admission rejects make a sequenced block invalid, but only consume a forced tx.** The sequencer can always avoid the former; it cannot refuse the latter (censorship resistance).
+- **Reads outside a proof fail, never default to zero.** A missing node in the guest is a proving error, not an empty account.
+
 ---
 
 ## Assumptions (unverified; each must be confirmed or replaced before the phase that depends on it)

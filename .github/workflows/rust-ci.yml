@@ -43,7 +43,7 @@ jobs:
     # Phase 1 gate: ≥1,000,000 random operations against the naive reference, 0 root mismatches.
     # A fresh seed per run broadens coverage over time; it's logged so a failure reproduces with
     #   AEGIS_DIFF_SEED=<seed> AEGIS_DIFF_OPS=1000000 AEGIS_DIFF_BATCH=256 cargo test --release -p aegis-state differential
-    name: state tree differential (1M ops)
+    name: state tree differential (1M ops) · STF properties
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -61,3 +61,7 @@ jobs:
         run: |
           cargo test --release --locked -p aegis-state differential -- --nocapture 2>&1 | tee diff.log
           grep -E "^differential: .* ops=[0-9]{7,} .* mismatches=0$" diff.log
+      - name: STF randomized properties (2,000 blocks)
+        env:
+          AEGIS_STF_BLOCKS: "2000"
+        run: cargo test --release --locked -p aegis-stf randomized -- --nocapture
