@@ -7,9 +7,9 @@ Legend: ⏳ not yet measured · ✅ meets target · ⚠️ measured, misses targ
 ## A. L1 contracts
 | Metric | Target | Measured | Env | Evidence |
 |---|---|---|---|---|
-| Coverage on RollupCore/L1Vault/L1Inbox/SequencerRegistry/PreconfSlasher | ≥95% (≥90% overall) | 🧪 100% lines / 100% branches on RollupCore, L1Vault, L1Inbox + libraries (SequencerRegistry/PreconfSlasher: Phase 6) | dev-laptop → ci (pending run) | `forge coverage --no-match-coverage "(test|script)/"`; contracts-ci step summary |
-| Fuzz runs per test | ≥10,000 | 🧪 10,000 per fuzz test, 0 failures (`FOUNDRY_PROFILE=ci`) | dev-laptop → ci (pending run) | `make contracts-ci` |
-| Invariant runs / depth, violations | ≥1,000 / ≥50, 0 | 🧪 1,000 runs × 50 depth = 50,000 calls, 0 reverts, 0 violations (6 invariants) | dev-laptop → ci (pending run) | test/invariant/Bridge.invariant.t.sol |
+| Coverage on RollupCore/L1Vault/L1Inbox/SequencerRegistry/PreconfSlasher | ≥95% (≥90% overall) | ✅ 100% lines (225/225), statements, branches (65/65), functions on RollupCore, L1Vault, L1Inbox + libraries (SequencerRegistry/PreconfSlasher: Phase 6) | ci | contracts-ci run 49151351606 (step summary) |
+| Fuzz runs per test | ≥10,000 | ✅ 10,000 per fuzz test (4 fuzz tests), 0 failures | ci | contracts-ci run 49151351606 |
+| Invariant runs / depth, violations | ≥1,000 / ≥50, 0 | ✅ 1,000 × 50 = 50,000 handler calls, 0 reverts, 0 violations of 6 invariants (solvency to the wei, no double/forged claim, queue == ghost chain, counter order, finalized roots immutable) | ci | contracts-ci run 49151351606; test/invariant/Bridge.invariant.t.sol |
 | Mutation score | published | ⏳ | ci | |
 | Slither + Aderyn high/medium open | 0 | ⏳ | ci | |
 | Gas table (deposit, force, submit, verify, claim, exit, slash, stake) | published | partial: deposit ETH 79,318 · deposit ERC-20 136,105 · force (155 B) 66,925 · submit (4 KiB zeros) 172,146 · prove checks w/o verifier 115,983 · finalize 32,995 · claim ETH 117,078 (call gas, excl. 21k intrinsic + calldata). verify: Phase 4; exit/slash/stake: Phase 6 | deterministic (EVM gas) | contracts/snapshots/GasTest.json (CI-checked) |

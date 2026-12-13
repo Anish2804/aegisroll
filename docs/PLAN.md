@@ -37,12 +37,12 @@ Spec-first: finalize `docs/specs/{tx-format,state-tree,batch-format}.md` before 
 
 **Gate:** differential test against the reference tree (≥1,000,000 random ops in CI, 0 mismatches); ≥1,000 randomized crash-injection runs with 0 divergence; deterministic serial executor; property tests green; coverage measured. **Met** (rust-ci run 49133579128: 1,000,132 ops / 0 mismatches; 1,000 runs / 1,479 crashes / 0 divergences; 20+20 real-engine SIGKILLs / 0 lost acks; coverage measured, exec 79% below the Phase 12 target).
 
-## Phase 2: L1 contracts v1  `[~]`
+## Phase 2: L1 contracts v1  `[x]`
 - [x] L1Inbox (one queue for deposits and forced txs as a hash chain, with per-message checkpoints and enqueue blocks), L1Vault (custody, claim-once bitmap), RollupCore (calldata DA, every public value checked, delayed finalization; `TestOnlyFakeVerifier`, local chain only), Governance skeleton (timelock owner, council guardian with pause-only powers; ADR-0021)
 - [x] Unit tests for every function and revert (100% line/branch coverage of `src/`); fuzz (local 256 / CI 10,000); invariants (local 64×15 / CI 1,000×50, 6 invariants, non-vacuity checked); Rust↔Solidity fixtures (ADR-0025)
 - [x] Anvil e2e: deposit → forced tx → batch → (fake) proof → finalize → claim, using an aegis-stf-executed batch (`make e2e-l1`, CI e2e job)
 
-**Gate:** deposit/withdraw/batch flow on Anvil; fuzz and invariants green in CI; gas snapshot committed.
+**Gate:** deposit/withdraw/batch flow on Anvil; fuzz and invariants green in CI; gas snapshot committed. **Met** (e2e run 49151351658: Anvil flow with Rust==Solidity queue/batch hashes, proof FAKE until Phase 4; contracts-ci run 49151351606: fuzz 10,000, invariants 1,000×50, coverage 100%; gas snapshots CI-checked).
 
 ## Phase 3: Single-node sequencer, batch builder, calldata DA, derivation  `[ ]`
 **Gate:** users deposit, transact and withdraw on Anvil; `aegis verify-from-l1` on a fresh data dir reproduces the exact L1 state root (automated test).
