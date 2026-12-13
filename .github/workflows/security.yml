@@ -39,10 +39,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      # Binary on the runner (not the Docker action): the action's container cannot install the
+      # toolchain pinned in rust-toolchain.toml.
+      - uses: taiki-e/install-action@v2
         with:
-          command: check
-          arguments: --all-features
+          tool: cargo-deny@0.22.3
+      - run: cargo deny check
   cargo-audit:
     name: cargo-audit (RustSec)
     runs-on: ubuntu-latest

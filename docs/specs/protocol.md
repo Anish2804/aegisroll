@@ -37,7 +37,7 @@ User-signed transactions and preconfirmations use EIP-712 (§4), not `domain_has
 EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)
 name = "AegisRoll", version = "1", chainId = l1ChainId, verifyingContract = RollupCore address
 ```
-Rationale: wallets enforce that the domain `chainId` matches the connected chain. Using the **L1** chain id with the RollupCore address as `verifyingContract` lets users sign L2 transactions while connected to Sepolia, and still separates domains per rollup instance and per L1. *Open question (Phase 1): confirm wallet behaviour and consider adding `rollupId` as `salt`.*
+Rationale: wallets enforce that the domain `chainId` matches the connected chain. Using the **L1** chain id with the RollupCore address as `verifyingContract` lets users sign L2 transactions while connected to Sepolia, and still separates domains per rollup instance and per L1. Confirmed against Foundry's EIP-712 signer (Phase 1). `rollupId` is not part of the domain: the RollupCore address already identifies the instance.
 
 ## 5. Components and the transaction lifecycle
 `submitted → mempool admitted → PRECONFIRMED (leader-signed receipt) → soft (in an L2 block, gossiped) → posted (batch data on L1) → proven (proof verified on L1) → FINALIZED (after the safety delay) → withdrawal claimable`.

@@ -13,6 +13,14 @@ workspace = true
 
 [features]
 default = ["std"]
-std = []
+std = ["aegis-crypto/std"]
+# Test/tooling-only signing helpers (see aegis-crypto `signing`, ADR-0016).
+signing = ["aegis-crypto/signing"]
 
 [dependencies]
+aegis-crypto = { workspace = true }
+
+[dev-dependencies]
+aegis-types = { path = ".", features = ["signing"] }
+proptest = { workspace = true }
+hex-literal = { workspace = true }

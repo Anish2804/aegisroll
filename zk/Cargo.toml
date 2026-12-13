@@ -23,6 +23,7 @@ sp1-build = "=6.10.0"
 # calls the KECCAK_PERMUTE precompile; on the host this is the normal implementation.
 [patch.crates-io]
 tiny-keccak = { git = "https://github.com/sp1-patches/tiny-keccak", tag = "patch-2.0.2-sp1-6.10.0" }
+k256 = { git = "https://github.com/sp1-patches/elliptic-curves", tag = "patch-k256-13.4-sp1-6.10.0" }
 
 [profile.release]
 # Guest + host release builds; the host does the proving work.

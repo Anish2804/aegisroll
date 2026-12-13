@@ -1,0 +1,4 @@
+# Strict protocol lints (workspace Cargo.toml) apply to production code. Tests may unwrap/expect:
+# a panic there is a test failure, which is what we want.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
