@@ -4,7 +4,7 @@
 AegisRoll is a testnet-only ZK validity rollup: a Rust node stack (custom mempool, libp2p, authenticated state tree on RocksDB/MDBX with WAL, rotating staked sequencers with preconfirmations, Block-STM parallel execution), SP1 RISC-V validity proofs of every batch, Solidity L1 contracts (Foundry), and a Kubernetes + Terraform + GitOps + OpenTelemetry operations platform with chaos testing. The reviewer is Anish (GitHub `Anish2804`). Never mainnet; never claim "audited", "trustless" or "production-ready".
 
 ## Current status
-**Phase 0 (foundation): in progress** on branch `phase-0/foundation`. See `docs/PLAN.md` for the checklist and gates.
+**Phase 0: complete** (tag `phase-0-complete`; real SP1 proof generation deferred to Phase 4, ADR-0006). **Phase 1: in progress** on branch `phase-1/*`. See `docs/PLAN.md` for the checklist and gates.
 
 ## Working rules (from the brief; full text in the original prompt)
 - Strict phase order; don't start phase N+1 without the reviewer's "go". End every phase with a report: built / tests / scorecard diff / not done / risks / environment note / git+CI status.
