@@ -42,6 +42,8 @@ unimplemented = "warn"
 aegis-crypto = { path = "crates/aegis-crypto", default-features = false }
 aegis-types = { path = "crates/aegis-types", default-features = false }
 aegis-state = { path = "crates/aegis-state", default-features = false }
+aegis-stf = { path = "crates/aegis-stf", default-features = false }
+aegis-storage = { path = "crates/aegis-storage" }
 
 # Crypto. Versions are chosen to match the SP1 6.10.0 patched crates so that the
 # zkVM guest gets precompile acceleration (ADR-0005). Do not bump without checking

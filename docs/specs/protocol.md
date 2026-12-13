@@ -44,4 +44,4 @@ Rationale: wallets enforce that the domain `chainId` matches the connected chain
 Only L1-accepted batches define the canonical chain. Soft blocks may be reorged until posted. Posted-but-unproven batches can't be finalized. Each stage's guarantee is spelled out in `preconf.md` and in the UI copy.
 
 ## 6. Specs index
-`tx-format.md` · `stf.md` · `state-tree.md` · `batch-format.md` · `public-values.md` · `preconf.md` · `p2p.md`
+`tx-format.md` · `stf.md` · `state-tree.md` · `storage.md` · `batch-format.md` · `public-values.md` · `preconf.md` · `p2p.md`

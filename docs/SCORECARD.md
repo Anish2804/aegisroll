@@ -18,7 +18,7 @@ Legend: ⏳ not yet measured · ✅ meets target · ⚠️ measured, misses targ
 ## B. State, storage, recovery
 | Metric | Target | Measured | Env | Evidence |
 |---|---|---|---|---|
-| State-tree differential ops, root mismatches | ≥1,000,000, 0 | ⏳ | ci | |
+| State-tree differential ops, root mismatches | ≥1,000,000, 0 | ✅ 1,000,006 and 1,000,084 ops, 0 mismatches (2 CI runs, fresh seeds) | ci | rust-ci runs 49118601578, 49119340036 |
 | Root-update throughput (1k/10k/100k batch) | published | ⏳ | bench | |
 | Witness size per tx; multiproof gen time | published | ⏳ | bench | |
 | Crash points tested, divergence | ≥1,000, 0 | ⏳ | ci | |

@@ -43,7 +43,7 @@ jobs:
     # Phase 1 gate: ≥1,000,000 random operations against the naive reference, 0 root mismatches.
     # A fresh seed per run broadens coverage over time; it's logged so a failure reproduces with
     #   AEGIS_DIFF_SEED=<seed> AEGIS_DIFF_OPS=1000000 AEGIS_DIFF_BATCH=256 cargo test --release -p aegis-state differential
-    name: state tree differential (1M ops) · STF properties
+    name: Phase 1 gates (differential 1M · STF properties · crash injection 1k)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -65,3 +65,35 @@ jobs:
         env:
           AEGIS_STF_BLOCKS: "2000"
         run: cargo test --release --locked -p aegis-stf randomized -- --nocapture
+      - name: crash injection (1,000 runs, seed = run id)
+        env:
+          AEGIS_CRASH_RUNS: "1000"
+          AEGIS_CRASH_SEED: ${{ github.run_id }}
+        run: |
+          cargo test --release --locked -p aegis-exec --test crash -- --nocapture 2>&1 | tee crash.log
+          grep -E "^crash injection: runs=[0-9]{4,} .* divergences=0$" crash.log
+
+  coverage:
+    name: coverage (llvm-cov)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "CARGO_BUILD_JOBS=$(nproc)" >> "$GITHUB_ENV"
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup component add llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: coverage
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.9.4
+      - name: line coverage per crate (default test sizes)
+        run: |
+          cargo llvm-cov --workspace --locked --summary-only 2>&1 | tee cov.txt
+          {
+            echo '### Line coverage (cargo-llvm-cov 0.9.4)'
+            echo '```'
+            grep -E "^(Filename|crates/|TOTAL)" cov.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
