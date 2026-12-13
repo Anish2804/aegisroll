@@ -227,3 +227,72 @@ fn eip712_signatures_match_foundry() {
         )
     );
 }
+
+#[allow(clippy::cast_possible_truncation)]
+mod withdrawal_tree {
+    use crate::withdrawal::{EMPTY, leaf, proof, root, verify};
+
+    fn leaves(n: u64) -> Vec<[u8; 32]> {
+        (0..n)
+            .map(|i| leaf(7, i, &[0xee; 20], 1, u128::from(i) + 1))
+            .collect()
+    }
+
+    #[test]
+    fn empty_and_single() {
+        assert_eq!(root(&[]), EMPTY);
+        let l = leaves(1);
+        assert_eq!(root(&l), l[0]);
+        assert_eq!(proof(&l, 0).unwrap(), Vec::<[u8; 32]>::new());
+        assert!(verify(&l[0], &l[0], 0, &[]));
+        assert!(!verify(&l[0], &l[0], 1, &[]));
+    }
+
+    #[test]
+    fn every_leaf_proves_and_nothing_else_does() {
+        for n in 1..=17u64 {
+            let l = leaves(n);
+            let r = root(&l);
+            for i in 0..n {
+                let p = proof(&l, i as usize).unwrap();
+                assert_eq!(
+                    p.len(),
+                    (n as usize).next_power_of_two().trailing_zeros() as usize
+                );
+                assert!(verify(&r, &l[i as usize], i, &p), "n={n} i={i}");
+                // wrong index, wrong leaf, index beyond the proof width
+                assert!(!verify(&r, &l[i as usize], i ^ 1, &p) || n == 1);
+                assert!(!verify(&r, &leaf(7, i, &[0xee; 20], 1, 0), i, &p));
+                assert!(!verify(&r, &l[i as usize], i + (1 << p.len()), &p));
+            }
+            assert!(proof(&l, n as usize).is_none());
+        }
+    }
+
+    #[test]
+    fn leaf_binds_every_field() {
+        let base = leaf(1, 2, &[3; 20], 4, 5);
+        for other in [
+            leaf(9, 2, &[3; 20], 4, 5),
+            leaf(1, 9, &[3; 20], 4, 5),
+            leaf(1, 2, &[9; 20], 4, 5),
+            leaf(1, 2, &[3; 20], 9, 5),
+            leaf(1, 2, &[3; 20], 4, 9),
+        ] {
+            assert_ne!(base, other);
+        }
+    }
+}
+
+mod batch_header {
+    use crate::BatchHeader;
+
+    #[test]
+    fn encoding_is_fixed_width_and_hash_binds_fields() {
+        let h = BatchHeader::default();
+        assert_eq!(h.encode().len(), 1 + 8 + 32 + 8 + 8 + 8 + 32 + 32);
+        let mut g = h.clone();
+        g.l1_queue_index_end = 1;
+        assert_ne!(h.hash(), g.hash());
+    }
+}

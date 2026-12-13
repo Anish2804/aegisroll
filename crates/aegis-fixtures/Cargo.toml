@@ -1,0 +1,19 @@
+[package]
+name = "aegis-fixtures"
+description = "Test-only generator of cross-language fixtures (Rust reference values the Solidity tests must match) and the L1 end-to-end flow batch, computed by the real STF."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aegis-crypto = { workspace = true, features = ["std", "signing"] }
+aegis-types = { workspace = true, features = ["std", "signing"] }
+aegis-state = { workspace = true, features = ["std"] }
+aegis-stf = { workspace = true, features = ["std"] }
+aegis-exec = { path = "../aegis-exec" }
